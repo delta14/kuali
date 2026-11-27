@@ -36,6 +36,7 @@
             @php
                 $user = auth()->user();
                 $isSuperAdmin = $user?->is_super_admin ?? false;
+                $isMesero = ! $isSuperAdmin && $user?->roleNameInBusiness() === 'mesero';
             @endphp
 
             <nav class="k-menu">
@@ -53,6 +54,14 @@
                         data-tooltip="Comercios">
                         <span class="k-menu-icon"><i class="ri-store-2-line"></i></span>
                         <span class="k-menu-label">Comercios</span>
+                    </a>
+                @elseif ($isMesero)
+                    {{-- MESERO: sólo Pedidos / Cuentas abiertas --}}
+                    <a href="{{ route('orders.index') }}"
+                        class="k-menu-item {{ request()->routeIs('orders.*') ? 'k-menu-item--active' : '' }}"
+                        data-tooltip="Pedidos">
+                        <span class="k-menu-icon"><i class="ri-receipt-line"></i></span>
+                        <span class="k-menu-label">Pedidos</span>
                     </a>
                 @else
                     {{-- ADMIN DE COMERCIO --}}
@@ -96,6 +105,13 @@
                     data-tooltip="Reportes">
                         <span class="k-menu-icon"><i class="ri-bar-chart-2-line"></i></span>
                         <span class="k-menu-label">Reportes</span>
+                    </a>
+
+                    <a href="{{ route('staff.index') }}"
+                        class="k-menu-item {{ request()->routeIs('staff.*') ? 'k-menu-item--active' : '' }}"
+                        data-tooltip="Meseros">
+                        <span class="k-menu-icon"><i class="ri-team-line"></i></span>
+                        <span class="k-menu-label">Meseros</span>
                     </a>
 
                     <a href="{{ route('settings.edit') }}"
@@ -150,6 +166,7 @@
         <script>
             document.addEventListener('DOMContentLoaded', () => {
                 let lastSince = null;
+                let lastLateCheckedAt = null;
                 const checkIntervalMs = 8000; // 8 segundos
                 const container = document.getElementById('k-notification-container');
                 const checkUrl = "{{ route('orders.check-new') }}";
@@ -201,7 +218,7 @@
                             <i class="ri-notification-3-line"></i>
                         </div>
                         <div class="k-toast-body">
-                            <h4 class="k-toast-header">${order.is_new ? '¡Nuevo Pedido Móvil!' : '¡Se agregó a la cuenta!'}</h4>
+                            <h4 class="k-toast-header">${order.is_new ? '¡Nuevo pedido!' : '¡Se agregó a la cuenta!'}</h4>
                             <p class="k-toast-desc">
                                 <strong>${order.table_name}</strong> • ${order.customer_name}<br>
                                 Total: $${Number(order.total).toFixed(2)}
@@ -247,12 +264,128 @@
                     }
                 }
 
+                // Mostrar el toast de pedido atrasado (misma UI, variante roja)
+                function showLateOrderToast(order) {
+                    if (!container) return;
+
+                    const toast = document.createElement('div');
+                    toast.className = 'k-toast k-toast--late';
+
+                    toast.innerHTML = `
+                        <div class="k-toast-icon-wrap k-toast-icon-pulse">
+                            <i class="ri-alarm-warning-line"></i>
+                        </div>
+                        <div class="k-toast-body">
+                            <h4 class="k-toast-header">¡Pedido atrasado!</h4>
+                            <p class="k-toast-desc">
+                                <strong>${order.table_name}</strong> • ${order.customer_name}<br>
+                                Lleva más de 10 min sin completarse • $${Number(order.total).toFixed(2)}
+                            </p>
+                            <a href="{{ route('orders.index', ['status' => 'pending']) }}" class="k-toast-action">
+                                <i class="ri-receipt-line"></i>
+                                <span>Ver Comanda</span>
+                            </a>
+                        </div>
+                        <button type="button" class="k-toast-close">
+                            <i class="ri-close-line"></i>
+                        </button>
+                        <div class="k-toast-progress"></div>
+                    `;
+
+                    container.appendChild(toast);
+
+                    setTimeout(() => {
+                        toast.classList.add('k-toast--visible');
+                    }, 50);
+
+                    playNotificationChime();
+
+                    const closeBtn = toast.querySelector('.k-toast-close');
+                    closeBtn.addEventListener('click', () => {
+                        dismissToast(toast);
+                    });
+
+                    const timeoutId = setTimeout(() => {
+                        dismissToast(toast);
+                    }, 7500);
+
+                    function dismissToast(el) {
+                        el.classList.remove('k-toast--visible');
+                        setTimeout(() => {
+                            el.remove();
+                        }, 500);
+                    }
+                }
+
+                // Mostrar el toast de cuenta cerrada (variante verde/éxito)
+                function showClosedTabToast(tab) {
+                    if (!container) return;
+
+                    const toast = document.createElement('div');
+                    toast.className = 'k-toast k-toast--closed';
+
+                    toast.innerHTML = `
+                        <div class="k-toast-icon-wrap k-toast-icon-pulse">
+                            <i class="ri-checkbox-circle-line"></i>
+                        </div>
+                        <div class="k-toast-body">
+                            <h4 class="k-toast-header">¡Cuenta cerrada!</h4>
+                            <p class="k-toast-desc">
+                                <strong>${tab.customer_name}</strong><br>
+                                Total: $${Number(tab.total).toFixed(2)}
+                            </p>
+                            <a href="{{ route('orders.index', ['status' => 'tabs']) }}" class="k-toast-action">
+                                <i class="ri-receipt-line"></i>
+                                <span>Ver cuentas</span>
+                            </a>
+                        </div>
+                        <button type="button" class="k-toast-close">
+                            <i class="ri-close-line"></i>
+                        </button>
+                        <div class="k-toast-progress"></div>
+                    `;
+
+                    container.appendChild(toast);
+
+                    setTimeout(() => {
+                        toast.classList.add('k-toast--visible');
+                    }, 50);
+
+                    playNotificationChime();
+
+                    const closeBtn = toast.querySelector('.k-toast-close');
+                    closeBtn.addEventListener('click', () => {
+                        dismissToast(toast);
+                    });
+
+                    const timeoutId = setTimeout(() => {
+                        dismissToast(toast);
+                    }, 7500);
+
+                    function dismissToast(el) {
+                        el.classList.remove('k-toast--visible');
+                        setTimeout(() => {
+                            el.remove();
+                        }, 500);
+                    }
+                }
+
+                // Si estamos en la lista de pedidos (único lugar donde una
+                // cuenta cerrada deja de mostrarse), refrescamos la página
+                // para que la lista ya no incluya esos pedidos. Se retrasa un
+                // poco para que el toast se llegue a ver antes de recargar.
+                function refreshOrdersListIfVisible() {
+                    if (!document.getElementById('kOrdersConfig')) return;
+                    setTimeout(() => window.location.reload(), 2500);
+                }
+
                 // Poller principal
                 async function pollNewOrders() {
                     try {
-                        const url = lastSince
-                            ? `${checkUrl}?since=${encodeURIComponent(lastSince)}`
-                            : checkUrl;
+                        const params = new URLSearchParams();
+                        if (lastSince) params.set('since', lastSince);
+                        if (lastLateCheckedAt) params.set('late_checked_at', lastLateCheckedAt);
+                        const url = params.toString() ? `${checkUrl}?${params.toString()}` : checkUrl;
 
                         const response = await fetch(url, {
                             headers: {
@@ -268,6 +401,7 @@
                             // Si es la inicialización, sólo fijamos el punto de partida
                             if (lastSince === null) {
                                 lastSince = data.since;
+                                lastLateCheckedAt = data.late_checked_at;
                                 return;
                             }
 
@@ -279,7 +413,23 @@
                                 });
                             }
 
+                            // Pedidos que acaban de cruzar el umbral de atrasado.
+                            if (data.late_orders && data.late_orders.length > 0) {
+                                data.late_orders.forEach(order => {
+                                    showLateOrderToast(order);
+                                });
+                            }
+
+                            // Cuentas que se acaban de cerrar.
+                            if (data.closed_tabs && data.closed_tabs.length > 0) {
+                                data.closed_tabs.forEach(tab => {
+                                    showClosedTabToast(tab);
+                                });
+                                refreshOrdersListIfVisible();
+                            }
+
                             lastSince = data.since;
+                            lastLateCheckedAt = data.late_checked_at;
                         }
                     } catch (error) {
                         console.error('Error polling for new orders:', error);

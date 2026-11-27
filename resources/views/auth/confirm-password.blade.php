@@ -1,27 +1,40 @@
-<x-guest-layout>
-    <div class="mb-4 text-sm text-gray-600">
-        {{ __('This is a secure area of the application. Please confirm your password before continuing.') }}
-    </div>
+@extends('layouts.guest')
+
+@section('title', 'Confirmar contraseña')
+
+@section('content')
+    <h1 class="auth-heading">Confirma tu contraseña</h1>
+    <p class="auth-subheading">
+        Esta es un área segura. Confirma tu contraseña antes de continuar.
+    </p>
+
+    @if ($errors->any())
+        <div class="auth-errors">
+            <ul>
+                @foreach ($errors->all() as $error)
+                    <li>• {{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     <form method="POST" action="{{ route('password.confirm') }}">
         @csrf
 
-        <!-- Password -->
-        <div>
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="current-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+        <div class="auth-field">
+            <label for="password" class="auth-label">Contraseña</label>
+            <input id="password"
+                   type="password"
+                   name="password"
+                   class="auth-input"
+                   placeholder="Contraseña"
+                   autocomplete="current-password"
+                   required
+                   autofocus>
         </div>
 
-        <div class="flex justify-end mt-4">
-            <x-primary-button>
-                {{ __('Confirm') }}
-            </x-primary-button>
-        </div>
+        <button type="submit" class="auth-primary-btn">
+            Confirmar
+        </button>
     </form>
-</x-guest-layout>
+@endsection

@@ -1,39 +1,65 @@
-<x-guest-layout>
+@extends('layouts.guest')
+
+@section('title', 'Restablecer contraseña')
+
+@section('content')
+    <h1 class="auth-heading">Crea una nueva contraseña</h1>
+    <p class="auth-subheading">
+        Elige una contraseña nueva para tu cuenta.
+    </p>
+
+    @if ($errors->any())
+        <div class="auth-errors">
+            <ul>
+                @foreach ($errors->all() as $error)
+                    <li>• {{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('password.store') }}">
         @csrf
 
-        <!-- Password Reset Token -->
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
 
-        <!-- Email Address -->
-        <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email', $request->email)" required autofocus autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+        <div class="auth-field">
+            <label for="email" class="auth-label">Correo electrónico</label>
+            <input id="email"
+                   type="email"
+                   name="email"
+                   class="auth-input"
+                   placeholder="Correo electrónico"
+                   value="{{ old('email', $request->email) }}"
+                   autocomplete="username"
+                   required
+                   autofocus>
         </div>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-            <x-text-input id="password" class="block mt-1 w-full" type="password" name="password" required autocomplete="new-password" />
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
+        <div class="auth-field">
+            <label for="password" class="auth-label">Nueva contraseña</label>
+            <input id="password"
+                   type="password"
+                   name="password"
+                   class="auth-input"
+                   placeholder="Nueva contraseña"
+                   autocomplete="new-password"
+                   required>
         </div>
 
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                                type="password"
-                                name="password_confirmation" required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
+        <div class="auth-field">
+            <label for="password_confirmation" class="auth-label">Confirmar contraseña</label>
+            <input id="password_confirmation"
+                   type="password"
+                   name="password_confirmation"
+                   class="auth-input"
+                   placeholder="Confirmar contraseña"
+                   autocomplete="new-password"
+                   required>
         </div>
 
-        <div class="flex items-center justify-end mt-4">
-            <x-primary-button>
-                {{ __('Reset Password') }}
-            </x-primary-button>
-        </div>
+        <button type="submit" class="auth-primary-btn">
+            Restablecer contraseña
+        </button>
     </form>
-</x-guest-layout>
+@endsection

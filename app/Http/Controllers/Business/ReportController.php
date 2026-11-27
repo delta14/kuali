@@ -16,12 +16,10 @@ class ReportController extends Controller
     {
         $user = $request->user();
 
-        $business = $user->businesses()
-            ->wherePivot('is_active', true)
-            ->orderBy('business_user.created_at')
-            ->first();
+        $businessId = app()->bound('currentBusinessId') ? app('currentBusinessId') : null;
+        $business = $businessId ? Business::find($businessId) : null;
 
-        if (! $business) {
+        if (! $business || (! $user->is_super_admin && ! $user->isActiveInBusiness($business->id))) {
             abort(403, 'No tienes un comercio asignado o activo.');
         }
 
@@ -59,7 +57,8 @@ class ReportController extends Controller
             // 2) Traer pedidos completados del rango
             // ---------------------------
             $ordersQuery = Order::where('business_id', $business->id)
-                ->where('status', 'completed');
+                ->where('status', 'completed')
+                ->with('user');
     
             if ($from) {
                 $ordersQuery->whereDate('created_at', '>=', $from);
@@ -92,6 +91,15 @@ class ReportController extends Controller
                     'total'  => $group->sum('total'),
                 ];
             });
+
+            // Ventas por mesero/admin que generó el pedido (atribución de venta)
+            $byStaff = $orders->groupBy('user_id')->map(function ($group) {
+                return [
+                    'name'   => $group->first()->user?->name ?? 'Sin asignar',
+                    'orders' => $group->count(),
+                    'total'  => $group->sum('total'),
+                ];
+            })->sortByDesc('total')->values();
     
             // ---------------------------
             // 4) Top productos (order_items)
@@ -125,6 +133,7 @@ class ReportController extends Controller
                 'avgTicket',
                 'bySource',
                 'byType',
+                'byStaff',
                 'topProducts'
             ));
         } catch (\Throwable $e) {

@@ -14,6 +14,7 @@ class Order extends Model
         'order_number',
         'table_id',
         'table_name',
+        'tab_id',
         'user_id',
         'status',
         'status_label',
@@ -60,10 +61,20 @@ class Order extends Model
     {
         return $this->belongsTo(\App\Models\Table::class);
     }
+
+    public function tab()
+    {
+        return $this->belongsTo(\App\Models\Tab::class);
+    }
     
     public function business()
     {
         return $this->belongsTo(\App\Models\Business::class);
     }
-    
+
+    public function user()
+    {
+        return $this->belongsTo(\App\Models\User::class);
+    }
+
 }

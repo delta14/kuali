@@ -22,12 +22,16 @@ class LoginRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
+     * El campo "email" acepta tanto un correo como un celular de 10 dígitos:
+     * los meseros no necesariamente tienen correo, pero siempre tienen
+     * celular dado de alta por el dueño del negocio.
+     *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            'email' => ['required', 'string'],
             'password' => ['required', 'string'],
         ];
     }
@@ -41,11 +45,35 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $identifier = trim((string) $this->string('email'));
+        $field = filter_var($identifier, FILTER_VALIDATE_EMAIL) ? 'email' : 'phone';
+
+        if ($field === 'phone') {
+            $identifier = preg_replace('/\D+/', '', $identifier);
+        }
+
+        $credentials = [$field => $identifier, 'password' => $this->input('password')];
+
+        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
+            ]);
+        }
+
+        $user = Auth::user();
+
+        // Súper admin no depende de un negocio. Para el resto, si pertenece
+        // a un negocio pero su acceso está desactivado, no lo dejamos entrar
+        // aunque la contraseña sea correcta (p.ej. mesero que ya no trabaja
+        // ahí). Una cuenta que no pertenece a ningún negocio (huérfana) no
+        // se bloquea aquí: en la práctica no ocurre con cuentas reales.
+        if (! $user->is_super_admin && $user->hasAnyBusiness() && ! $user->isActiveInBusiness()) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Tu acceso está desactivado. Contacta al administrador de tu negocio.',
             ]);
         }
 

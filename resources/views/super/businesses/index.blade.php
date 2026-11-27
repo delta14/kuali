@@ -198,7 +198,7 @@
 
                         <div class="k-field">
                             <label class="k-label">Teléfono</label>
-                            <input type="text" name="phone" class="k-input" placeholder="55 1234 5678">
+                            <input type="tel" name="phone" class="k-input" placeholder="55 1234 5678" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" oninput="this.value=this.value.replace(/\D+/g,'').slice(0,10)">
                         </div>
                     </div>
 
@@ -303,7 +303,7 @@
 
                         <div class="k-field">
                             <label class="k-label">Teléfono</label>
-                            <input type="text" name="phone" class="k-input">
+                            <input type="tel" name="phone" class="k-input" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" oninput="this.value=this.value.replace(/\D+/g,'').slice(0,10)">
                         </div>
                     </div>
 

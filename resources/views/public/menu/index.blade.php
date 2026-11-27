@@ -62,6 +62,7 @@
                 <div class="pm-search-box">
                     <div class="pm-search">
                         <i class="ri-search-line"></i>
+                        <label for="pmSearchInput" class="pm-sr-only">Buscar un platillo</label>
                         <input type="text" placeholder="Buscar un platillo…" id="pmSearchInput">
                     </div>
                 </div>
@@ -114,20 +115,27 @@
                             @foreach ($cat->products as $product)
                                 <article class="pm-card" data-product-name="{{ Str::lower($product->name) }}">
                                     <div class="pm-card-img">
+                                        @php
+                                            $catName = strtolower($cat->name);
+                                            $phIcon = 'ri-restaurant-line';
+                                            if (str_contains($catName, 'bebida') || str_contains($catName, 'soda') || str_contains($catName, 'frapp') || str_contains($catName, 'malteada')) {
+                                                $phIcon = 'ri-cup-line';
+                                            } elseif (str_contains($catName, 'postre') || str_contains($catName, 'crepa') || str_contains($catName, 'waffle')) {
+                                                $phIcon = 'ri-cake-3-line';
+                                            }
+                                        @endphp
                                         @if ($product->image_path)
                                             <img src="{{ $product->image_url }}"
-                                                alt="{{ $product->name }}">
+                                                alt="{{ $product->name }}"
+                                                class="pm-img-loading"
+                                                loading="lazy"
+                                                onload="this.classList.remove('pm-img-loading')"
+                                                onerror="this.classList.remove('pm-img-loading'); this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                            <div class="pm-dish-placeholder" style="display:none; width:100%; height:100%; align-items:center; justify-content:center; background:linear-gradient(135deg, rgba(88,28,87,0.04) 0%, rgba(88,28,87,0.08) 100%); color:var(--pm-primary); font-size:2rem;">
+                                                <i class="{{ $phIcon }}"></i>
+                                            </div>
                                         @else
                                             <div class="pm-dish-placeholder" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg, rgba(88,28,87,0.04) 0%, rgba(88,28,87,0.08) 100%); color:var(--pm-primary); font-size:2rem;">
-                                                @php
-                                                    $catName = strtolower($cat->name);
-                                                    $phIcon = 'ri-restaurant-line';
-                                                    if (str_contains($catName, 'bebida') || str_contains($catName, 'soda') || str_contains($catName, 'frapp') || str_contains($catName, 'malteada')) {
-                                                        $phIcon = 'ri-cup-line';
-                                                    } elseif (str_contains($catName, 'postre') || str_contains($catName, 'crepa') || str_contains($catName, 'waffle')) {
-                                                        $phIcon = 'ri-cake-3-line';
-                                                    }
-                                                @endphp
                                                 <i class="{{ $phIcon }}"></i>
                                             </div>
                                         @endif
@@ -187,6 +195,7 @@
 
                 <div class="pm-modal__image-wrap pm-product-image-wrap" id="pmModalImageWrap">
                     <img src="" alt="" id="pmModalImage" style="display:none;">
+                    <i class="ri-restaurant-line pm-product-image-fallback" id="pmModalImageFallback" style="display:none;"></i>
                 </div>
 
                 <p class="pm-modal__description" id="pmModalDescription"></p>
@@ -234,7 +243,7 @@
                         <i class="ri-arrow-left-line"></i>
                     </button>
                     <div class="pm-cart-screen-titles">
-                        <h2>Your Order Summary</h2>
+                        <h2>Resumen de tu pedido</h2>
                         @if ($tableLabel)
                             <span class="pm-cart-table">
                                 <i class="ri-restaurant-line"></i> {{ $tableLabel }}

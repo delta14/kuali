@@ -32,6 +32,14 @@ class SetCurrentBusiness
                 // ADMIN O STAFF DE COMERCIO
                 $businessId = session('current_business_id');
 
+                // Si el id cacheado ya no corresponde a este usuario (p.ej.
+                // sesión reutilizada entre distintas cuentas en tests, o un
+                // cambio de negocio), lo descartamos y lo resolvemos de nuevo.
+                if ($businessId && ! $user->businesses()->where('businesses.id', $businessId)->exists()) {
+                    $businessId = null;
+                    session()->forget('current_business_id');
+                }
+
                 if (! $businessId) {
 
                     // Relación correcta → belongsToMany

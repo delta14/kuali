@@ -43,12 +43,27 @@ class PublicMenuController extends Controller
     }
 
     // Splash por slug: /m/{slug}
-    public function splash(string $slug)
+    public function splash(Request $request, string $slug)
     {
         $business = Business::where('slug', $slug)->firstOrFail();
 
+        $tableLabel = null;
+
+        if ($request->filled('table')) {
+            $table = Table::where('business_id', $business->id)
+                ->where('qr_token', $request->string('table'))
+                ->first();
+
+            if ($table) {
+                $tableLabel = $table->label
+                    ?? $table->name
+                    ?? ('Mesa ' . $table->id);
+            }
+        }
+
         return view('public.menu.splash', [
-            'business' => $business,
+            'business'   => $business,
+            'tableLabel' => $tableLabel,
         ]);
     }
 
@@ -61,8 +76,7 @@ class PublicMenuController extends Controller
 
         $categories = $business->categories()
             ->with(['products' => function ($q) {
-                // ajusta a tus columnas reales
-                $q->where('is_active', true)->orderBy('sort_order');
+                $q->where('is_active', true)->orderBy('name');
             }, 'products.variants' => function ($q) {
                 $q->where('is_active', true);
             }])
@@ -73,7 +87,7 @@ class PublicMenuController extends Controller
 
         if ($request->filled('table')) {
             $table = Table::where('business_id', $business->id)
-                ->where('token', $request->string('table'))
+                ->where('qr_token', $request->string('table'))
                 ->first();
 
             if ($table) {
@@ -109,7 +123,7 @@ class PublicMenuController extends Controller
 
         $categories = $business->categories()
             ->with(['products' => function ($q) {
-                $q->where('is_active', true)->orderBy('category_id');
+                $q->where('is_active', true)->orderBy('name');
             }, 'products.variants' => function ($q) {
                 $q->where('is_active', true);
             }])

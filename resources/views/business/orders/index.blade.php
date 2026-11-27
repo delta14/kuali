@@ -8,7 +8,8 @@
     {{-- CONFIG para JS --}}
     <div id="kOrdersConfig"
         data-complete-url-template="{{ route('orders.complete', ['order' => '__ID__']) }}"
-        data-assign-table-url-template="{{ route('orders.assign-table', ['order' => '__ID__']) }}">
+        data-assign-table-url-template="{{ route('orders.assign-table', ['order' => '__ID__']) }}"
+        data-close-tab-url-template="{{ route('orders.tabs.close', ['tab' => '__ID__']) }}">
     </div>
 
     {{-- TOOLBAR --}}
@@ -22,7 +23,7 @@
 
         <div class="k-premium-header-actions" style="gap: 1rem;">
             {{-- Filtro como tabs --}}
-            <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 99px; padding: 0.25rem; display: flex; gap: 0.15rem;">
+            <div class="k-orders-status-tabs" style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 99px; padding: 0.25rem; display: flex; gap: 0.15rem;">
                 @php $status = request('status', 'pending'); @endphp
                 <a href="{{ route('orders.index', ['status' => 'pending']) }}"
                     class="k-premium-badge {{ $status === 'pending' ? 'ready' : '' }}" 
@@ -34,6 +35,12 @@
                     class="k-premium-badge {{ $status === 'completed' ? 'delivered' : '' }}"
                     style="text-decoration: none; font-size: 0.8rem; font-weight: 600; padding: 0.45rem 1.1rem; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; {{ $status === 'completed' ? 'background:#059669; color:#ffffff; box-shadow: 0 4px 10px rgba(5,150,105,0.15);' : 'color:#4b5563; background:transparent;' }}">
                     Completados
+                </a>
+
+                <a href="{{ route('orders.index', ['status' => 'tabs']) }}"
+                    class="k-premium-badge {{ $status === 'tabs' ? 'in_progress' : '' }}"
+                    style="text-decoration: none; font-size: 0.8rem; font-weight: 600; padding: 0.45rem 1.1rem; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; {{ $status === 'tabs' ? 'background:#f97316; color:#ffffff; box-shadow: 0 4px 10px rgba(249,115,22,0.2);' : 'color:#4b5563; background:transparent;' }}">
+                    Cuentas abiertas
                 </a>
             </div>
 
@@ -50,14 +57,14 @@
         {{-- COLUMNA IZQUIERDA: LISTA DE PEDIDOS --}}
         <div class="k-premium-card" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; max-height: calc(100vh - 180px); overflow-y: auto;">
             
-            <div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 0.85rem; border-bottom: 1px solid #f3f4f6; flex-wrap: wrap; gap: 1rem;">
+            <div class="k-orders-toolbar-row" style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 0.85rem; border-bottom: 1px solid #f3f4f6; flex-wrap: wrap; gap: 1rem;">
                 <div class="k-premium-kpi-trend up" style="background: rgba(79, 70, 229, 0.08); color: #4f46e5; font-size: 0.82rem; padding: 0.3rem 0.8rem;">
                     Total: {{ $orders->count() }} comandas
                 </div>
 
-                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <div class="k-orders-filter-group" style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                     {{-- Filtro por fecha --}}
-                    <div style="display: flex; align-items: center; gap: 0.25rem;">
+                    <div class="k-orders-date-filter" style="display: flex; align-items: center; gap: 0.25rem;">
                         <input type="date" id="kOrdersDate" class="k-input" value="{{ request('date') }}" style="height: 36px; font-size: 0.82rem; border-radius: 10px; border: 1px solid #e5e7eb; padding: 0 0.5rem; background: #ffffff;">
                         <button type="button" id="kOrdersDateFilterBtn" class="k-premium-btn-white" style="height: 36px; padding: 0 0.85rem; font-size: 0.8rem; border-radius: 10px; box-shadow: none;">
                             Filtrar
@@ -76,6 +83,74 @@
 
             {{-- LISTA DE FILAS --}}
             <div class="k-orders-list" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                @if ($status === 'tabs')
+                    @forelse($tabs as $tab)
+                        @php
+                            $tabTotal = $tab->orders->sum('total');
+                            $roundsCount = $tab->orders->count();
+                            $hasLate = $tab->orders->contains(function ($o) {
+                                return $o->status !== 'completed'
+                                    && $o->placed_at
+                                    && $o->placed_at->diffInMinutes(now()) >= 10;
+                            });
+                            $roundsPayload = $tab->orders->map(function ($o) {
+                                return [
+                                    'id' => $o->id,
+                                    'table_name' => $o->table_name ?? ($o->table?->name ?? 'Sin mesa'),
+                                    'status' => $o->status,
+                                    'status_label' => $o->status_label ?? ucfirst($o->status ?? 'Pending'),
+                                    'total' => (float) ($o->total ?? 0),
+                                    'placed_at' => optional($o->placed_at)->toIso8601String(),
+                                    'placed_at_human' => $o->placed_at ? $o->placed_at->diffForHumans() : '',
+                                ];
+                            })->values();
+                        @endphp
+
+                        <button type="button" class="k-premium-order-row js-tab-row"
+                                data-tab-id="{{ $tab->id }}"
+                                data-customer-name="{{ $tab->customer_name }}"
+                                data-customer-phone="{{ $tab->customer_phone }}"
+                                data-opened-ago="{{ optional($tab->opened_at)->diffForHumans() }}"
+                                data-total="{{ '$' . number_format($tabTotal, 2) }}"
+                                data-rounds='@json($roundsPayload)'
+                                data-search="{{ $tab->customer_name . ' ' . $tab->customer_phone }}"
+                                style="width: 100%; border: 1px solid #f3f4f6; text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 1rem; border-radius: 16px; background: #fafafa; transition: all 0.2s ease;">
+
+                            <div style="display: flex; align-items: center; gap: 0.85rem;">
+                                <div class="k-premium-order-badge" style="width: 44px; height: 44px; border-radius: 12px; background: rgba(249, 115, 22, 0.08); color: #f97316; font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(249, 115, 22, 0.12);">
+                                    <i class="ri-user-line"></i>
+                                </div>
+
+                                <div>
+                                    <h4 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 0.4rem;">
+                                        <span>{{ $tab->customer_name }}</span>
+                                        @if ($hasLate)
+                                            <span class="k-premium-badge cancelled" style="font-size: 0.62rem; padding: 0.1rem 0.4rem; font-weight: 700;">⚠ atrasada</span>
+                                        @endif
+                                    </h4>
+                                    <p style="margin: 0.2rem 0 0; font-size: 0.78rem; color: #6b7280;">
+                                        {{ $tab->customer_phone ?: 'Sin teléfono' }} • {{ $roundsCount }} {{ $roundsCount === 1 ? 'ronda' : 'rondas' }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem;">
+                                <span style="font-size: 0.92rem; font-weight: 700; color: #111827;">${{ number_format($tabTotal, 2) }}</span>
+                                <span style="font-size: 0.72rem; color: #9ca3af;">abierta {{ optional($tab->opened_at)->diffForHumans() }}</span>
+                            </div>
+                        </button>
+                    @empty
+                        <div style="text-align: center; padding: 4rem 1rem; color: #6b7280;">
+                            <div style="font-size: 2.2rem; color: #d1d5db; margin-bottom: 0.5rem;">
+                                <i class="ri-user-received-line"></i>
+                            </div>
+                            <h4 style="font-size: 0.95rem; font-weight: 600; color: #374151; margin-bottom: 0.2rem;">Sin cuentas abiertas</h4>
+                            <p style="font-size: 0.8rem; max-width: 250px; margin: 0 auto; line-height: 1.4;">
+                                Cuando captures el nombre de un cliente en el POS, su cuenta aparecerá aquí.
+                            </p>
+                        </div>
+                    @endforelse
+                @else
                 @forelse($orders as $order)
                     @php
                         $folio = $order->order_number ?? $order->id;
@@ -101,22 +176,23 @@
                             data-table-id="{{ $order->table_id }}"
                             data-status="{{ $order->status }}"
                             data-status-label="{{ $estadoTexto }}"
-                            data-folio="#{{ $folio }}" 
+                            data-folio="#{{ $folio }}"
                             data-mesa="{{ $mesa }}"
-                            data-fecha="{{ $order->created_at?->format('d/m/Y H:i') }}" 
+                            data-fecha="{{ $order->created_at?->format('d/m/Y H:i') }}"
                             data-total="{{ $totalTexto }}"
-                            data-subtotal="{{ $order->subtotal }}" 
+                            data-subtotal="{{ $order->subtotal }}"
                             data-items='@json($items)'
-                            data-source="{{ $order->source ?? '' }}" 
+                            data-source="{{ $order->source ?? '' }}"
                             data-order-type="{{ $order->order_type ?? '' }}"
                             data-search="{{ '#' . $folio . ' ' . $mesa . ' ' . $fechaTexto }}"
+                            data-placed-at="{{ optional($order->placed_at)->toIso8601String() }}"
                             style="width: 100%; border: 1px solid #f3f4f6; text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 1rem; border-radius: 16px; background: #fafafa; transition: all 0.2s ease;">
-                        
+
                         <div style="display: flex; align-items: center; gap: 0.85rem;">
                             <div class="k-premium-order-badge" style="width: 44px; height: 44px; border-radius: 12px; background: rgba(99, 102, 241, 0.08); color: #4f46e5; font-size: 0.85rem; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(99, 102, 241, 0.12);">
                                 #{{ $folio }}
                             </div>
-                            
+
                             <div>
                                 <h4 style="margin: 0; font-size: 0.95rem; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 0.4rem;">
                                     <span>{{ $mesa }}</span>
@@ -125,6 +201,7 @@
                                     @elseif ($order->source === 'qr')
                                         <span class="k-premium-badge ready" style="font-size: 0.65rem; padding: 0.1rem 0.4rem; font-weight: 700;">Salón QR</span>
                                     @endif
+                                    <span class="k-late-flag">⚠ Atrasado</span>
                                 </h4>
                                 <p style="margin: 0.2rem 0 0; font-size: 0.78rem; color: #6b7280;">
                                     {{ $order->customer_name ?: 'Cliente' }} • {{ $fechaTexto }}
@@ -151,12 +228,14 @@
                         </p>
                     </div>
                 @endforelse
+                @endif
             </div>
         </div>
 
         {{-- COLUMNA DERECHA: DETALLE DEL PEDIDO (TICKET TÉRMICO DIGITAL) --}}
         <div class="k-orders-detail" id="kOrderDetailPanel" style="position: sticky; top: 1.5rem; height: max-content;">
 
+            @if ($status !== 'tabs')
             {{-- TICKET DE COMANDA ACTIVA --}}
             <div class="k-orders-detail-body k-premium-card" id="kOrderDetailBody" style="background: #ffffff; padding: 2rem; border-radius: 24px; box-shadow: 0 10px 40px -10px rgba(0,0,0,0.08); display: flex; flex-direction: column; gap: 1.5rem; position: relative;">
                 
@@ -235,6 +314,50 @@
                 <div style="position: absolute; bottom: 0; left: 1rem; right: 1rem; height: 6px; background-image: radial-gradient(circle, #f3f4f6 3px, transparent 4px); background-size: 12px 12px; background-repeat: repeat-x; transform: rotate(180deg);"></div>
 
             </div>
+            @else
+            {{-- DETALLE DE CUENTA ABIERTA (RONDAS DEL CLIENTE) --}}
+            <div class="k-orders-detail-body k-premium-card" id="kTabDetailBody" style="background: #ffffff; padding: 2rem; border-radius: 24px; box-shadow: 0 10px 40px -10px rgba(0,0,0,0.08); display: flex; flex-direction: column; gap: 1.5rem; position: relative;">
+
+                <div id="kTabDetailEmpty" style="text-align: center; padding: 3rem 1rem; color: #6b7280;">
+                    <div style="font-size: 2.2rem; color: #d1d5db; margin-bottom: 0.5rem;">
+                        <i class="ri-user-received-line"></i>
+                    </div>
+                    <p style="font-size: 0.85rem; margin: 0;">Selecciona una cuenta de la lista para ver sus rondas.</p>
+                </div>
+
+                <div id="kTabDetailContent" style="display: none; flex-direction: column; gap: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px dashed #e5e7eb; padding-bottom: 1.25rem;">
+                        <div>
+                            <h2 id="td_name" style="font-size: 1.5rem; font-weight: 800; color: #111827; margin: 0;">Cliente</h2>
+                            <p id="td_meta" style="margin: 0.35rem 0 0; font-size: 0.85rem; color: #6b7280;">—</p>
+                        </div>
+                        <div style="text-align: right;">
+                            <span style="font-size: 0.75rem; color: #9ca3af; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 0.25rem;">Total acumulado</span>
+                            <strong id="td_total" style="font-size: 1.6rem; font-weight: 800; color: #f97316; letter-spacing: -0.02em;">$0.00</strong>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                        <h3 style="font-size: 0.85rem; font-weight: 600; text-transform: uppercase; color: #4b5563; letter-spacing: 0.08em; margin: 0 0 0.25rem 0; display: flex; align-items: center; gap: 0.4rem;">
+                            <i class="ri-receipt-line" style="color: #f97316;"></i>
+                            <span>Rondas de la cuenta</span>
+                        </h3>
+
+                        <div id="td_rounds" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+                    </div>
+
+                    <div style="border-top: 2px dashed #e5e7eb; padding-top: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">
+                        <p style="margin: 0; font-size: 0.78rem; color: #9ca3af; line-height: 1.4;">
+                            Al cerrar, las rondas pendientes se marcan como completadas y, si hay teléfono, se ofrece enviar un WhatsApp de agradecimiento.
+                        </p>
+                        <button type="button" class="k-btn-primary" id="kTabCloseBtn" style="width: 100%; border-radius: 99px; background: #10b981; border: none; color: #ffffff; font-weight: 600; padding: 0.8rem 1.5rem; font-size: 0.9rem; cursor: pointer; box-shadow: 0 6px 20px rgba(16, 185, 129, 0.25); display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;">
+                            <i class="ri-checkbox-circle-line"></i>
+                            <span>Cerrar cuenta</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            @endif
         </div>
 
     </div>
@@ -260,6 +383,30 @@
         <div class="k-modal__footer" style="border-top: 1px solid #f3f4f6; padding: 1rem 1.5rem; display: flex; justify-content: flex-end; gap: 0.5rem; background: #fafafa; border-radius: 0 0 24px 24px;">
             <button type="button" class="k-btn-secondary js-complete-cancel" style="border-radius: 99px; border: 1px solid #e5e7eb; background: #ffffff; color: #4b5563; font-weight: 500; padding: 0.5rem 1.25rem; font-size: 0.85rem; cursor: pointer;">Cancelar</button>
             <button type="button" class="k-btn-primary js-complete-confirm" style="border-radius: 99px; background: #10b981; border: none; color: #ffffff; font-weight: 600; padding: 0.5rem 1.25rem; font-size: 0.85rem; cursor: pointer; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);">Aceptar</button>
+        </div>
+    </div>
+</div>
+
+{{-- MODAL CONFIRMAR CERRAR CUENTA ABIERTA --}}
+<div class="k-modal" id="modalConfirmCloseTab">
+    <div class="k-modal__backdrop js-modal-close" style="background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(4px);"></div>
+    <div class="k-modal__dialog" style="border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.15); border: 1px solid rgba(229, 231, 235, 0.5); max-width: 440px;">
+        <div class="k-modal__header" style="border-bottom: 1px solid #f3f4f6; padding: 1.25rem 1.5rem;">
+            <h2 style="font-size: 1.2rem; font-weight: 700; color: #111827; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="ri-checkbox-circle-line" style="color: #10b981; font-size: 1.3rem;"></i>
+                <span>Cerrar cuenta</span>
+            </h2>
+            <button type="button" class="k-modal__close js-modal-close" style="width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #f3f4f6; border: none; cursor: pointer;">
+                <i class="ri-close-line" style="font-size: 1.1rem; color: #4b5563;"></i>
+            </button>
+        </div>
+        <div class="k-modal__body" style="padding: 1.5rem; font-size: 0.9rem; color: #4b5563; line-height: 1.5;">
+            <p id="kCloseTabConfirmText" style="margin: 0 0 0.5rem 0; font-weight: 600; color: #1f2937;">¿Cerrar esta cuenta?</p>
+            <p style="margin: 0;">Todas las rondas pendientes se marcarán como completadas y, si hay teléfono registrado, podrás enviar un WhatsApp de agradecimiento.</p>
+        </div>
+        <div class="k-modal__footer" style="border-top: 1px solid #f3f4f6; padding: 1rem 1.5rem; display: flex; justify-content: flex-end; gap: 0.5rem; background: #fafafa; border-radius: 0 0 24px 24px;">
+            <button type="button" class="k-btn-secondary js-close-tab-cancel" style="border-radius: 99px; border: 1px solid #e5e7eb; background: #ffffff; color: #4b5563; font-weight: 500; padding: 0.5rem 1.25rem; font-size: 0.85rem; cursor: pointer;">Cancelar</button>
+            <button type="button" class="k-btn-primary js-close-tab-confirm" style="border-radius: 99px; background: #10b981; border: none; color: #ffffff; font-weight: 600; padding: 0.5rem 1.25rem; font-size: 0.85rem; cursor: pointer; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);">Aceptar</button>
         </div>
     </div>
 </div>

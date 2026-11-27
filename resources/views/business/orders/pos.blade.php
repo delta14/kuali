@@ -73,20 +73,26 @@
 
                                 {{-- Imagen del producto --}}
                                 <div class="k-pos-dish-photo k-pos-product-thumb">
+                                    @php
+                                        // Icono placeholder dinámico basado en la categoría
+                                        $catName = strtolower($cat->name);
+                                        $phIcon = 'ri-restaurant-line';
+                                        if (str_contains($catName, 'bebida')) {
+                                            $phIcon = 'ri-cup-line';
+                                        } elseif (str_contains($catName, 'postre')) {
+                                            $phIcon = 'ri-cake-3-line';
+                                        }
+                                    @endphp
                                     @if ($product->image_path)
-                                        <img src="{{ $product->image_url }}" alt="{{ $product->name }}">
+                                        <img src="{{ $product->image_url }}" alt="{{ $product->name }}"
+                                            class="pos-img-loading" loading="lazy"
+                                            onload="this.classList.remove('pos-img-loading')"
+                                            onerror="this.classList.remove('pos-img-loading'); this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                                        <div class="k-pos-dish-placeholder k-pos-product-thumb-placeholder" style="display:none;">
+                                            <i class="{{ $phIcon }}"></i>
+                                        </div>
                                     @else
                                         <div class="k-pos-dish-placeholder k-pos-product-thumb-placeholder">
-                                            @php
-                                                // Icono placeholder dinámico basado en la categoría
-                                                $catName = strtolower($cat->name);
-                                                $phIcon = 'ri-restaurant-line';
-                                                if (str_contains($catName, 'bebida')) {
-                                                    $phIcon = 'ri-cup-line';
-                                                } elseif (str_contains($catName, 'postre')) {
-                                                    $phIcon = 'ri-cake-3-line';
-                                                }
-                                            @endphp
                                             <i class="{{ $phIcon }}"></i>
                                         </div>
                                     @endif
@@ -163,6 +169,22 @@
                         <textarea id="posOrderNote" class="k-pos-ticket-textarea k-pos-cart-note-textarea" rows="2" placeholder="Ej: Término medio, sin cebolla, salsas aparte..."></textarea>
                     </div>
 
+                    {{-- Cliente (opcional): si se captura, el pedido se acumula en una cuenta abierta --}}
+                    <div class="k-pos-ticket-fields-grid k-pos-cart-form" style="position: relative;">
+                        <div class="k-pos-ticket-field k-pos-field">
+                            <label for="kPosCustomerName" class="k-pos-label">Cliente (opcional)</label>
+                            <input type="text" id="kPosCustomerName" class="k-pos-ticket-input k-pos-input" placeholder="Nombre del cliente" autocomplete="off">
+                            <div id="kPosTabSuggestions" class="k-pos-tab-suggestions" style="display:none;"></div>
+                        </div>
+
+                        <div class="k-pos-ticket-field k-pos-field">
+                            <label for="kPosCustomerPhone" class="k-pos-label">Teléfono</label>
+                            <input type="tel" id="kPosCustomerPhone" class="k-pos-ticket-input k-pos-input" placeholder="55 1234 5678" autocomplete="off" inputmode="numeric" maxlength="10" pattern="[0-9]{10}">
+                        </div>
+                    </div>
+
+                    <div id="kPosTabFound" class="k-pos-tab-found" style="display:none;"></div>
+
                     {{-- Datos del Pedido --}}
                     <div class="k-pos-ticket-fields-grid k-pos-cart-form">
                         <div class="k-pos-ticket-field k-pos-field">
@@ -194,7 +216,7 @@
     </div>
 
     {{-- Config para JS --}}
-    <div id="kPosConfig" data-store-url="{{ route('orders.pos.store') }}" data-csrf="{{ csrf_token() }}"></div>
+    <div id="kPosConfig" data-store-url="{{ route('orders.pos.store') }}" data-tabs-search-url="{{ route('orders.tabs.search') }}" data-csrf="{{ csrf_token() }}"></div>
 @endsection
 
 @push('scripts')
@@ -204,6 +226,7 @@
             if (!cfg) return;
 
             const storeUrl = cfg.dataset.storeUrl;
+            const tabsSearchUrl = cfg.dataset.tabsSearchUrl;
             const csrfToken = cfg.dataset.csrf;
 
             const searchInput = document.getElementById('kPosSearch');
@@ -219,8 +242,20 @@
             const msgEl = document.getElementById('kPosMessage');
             const orderNoteInput = document.getElementById('posOrderNote');
 
+            const customerNameInput = document.getElementById('kPosCustomerName');
+            const customerPhoneInput = document.getElementById('kPosCustomerPhone');
+            const tabSuggestionsEl = document.getElementById('kPosTabSuggestions');
+            const tabFoundEl = document.getElementById('kPosTabFound');
+
             let activeCatId = null;
             let cart = []; // {product_id, name, price, qty}
+            let tabSearchTimer = null;
+            let selectedTab = null;
+
+            // Sólo dígitos, máximo 10 (celular/teléfono mexicano).
+            customerPhoneInput?.addEventListener('input', () => {
+                customerPhoneInput.value = customerPhoneInput.value.replace(/\D+/g, '').slice(0, 10);
+            });
 
             // Activar la primera categoría por defecto
             if (catPills.length) {
@@ -357,6 +392,98 @@
                 });
             }
 
+            // ---------- Autocomplete de cuentas abiertas ----------
+            function formatTabMeta(tab) {
+                const rounds = tab.rounds_count === 1 ? '1 ronda' : `${tab.rounds_count} rondas`;
+                const ago = tab.opened_ago ? ` · abierta hace ${tab.opened_ago}` : '';
+                return `${rounds}${ago}`;
+            }
+
+            function hideTabSuggestions() {
+                tabSuggestionsEl.style.display = 'none';
+                tabSuggestionsEl.innerHTML = '';
+            }
+
+            function selectTab(tab) {
+                selectedTab = tab;
+                customerNameInput.value = tab.customer_name || '';
+                customerPhoneInput.value = tab.customer_phone || '';
+                hideTabSuggestions();
+
+                tabFoundEl.innerHTML = `
+                    <strong>Cuenta abierta encontrada</strong>
+                    <span>${formatTabMeta(tab)} · ${formatMoney(tab.total)} acumulado</span>
+                `;
+                tabFoundEl.style.display = 'flex';
+            }
+
+            function clearTabSelection() {
+                if (selectedTab) {
+                    selectedTab = null;
+                    tabFoundEl.style.display = 'none';
+                    tabFoundEl.innerHTML = '';
+                }
+            }
+
+            async function searchTabs(q) {
+                if (!tabsSearchUrl || !q) {
+                    hideTabSuggestions();
+                    return;
+                }
+
+                try {
+                    const resp = await fetch(`${tabsSearchUrl}?q=${encodeURIComponent(q)}`, {
+                        headers: { 'Accept': 'application/json' },
+                    });
+                    const data = await resp.json();
+
+                    if (!data.ok || !data.tabs || !data.tabs.length) {
+                        hideTabSuggestions();
+                        return;
+                    }
+
+                    tabSuggestionsEl.innerHTML = '';
+                    data.tabs.forEach(tab => {
+                        const row = document.createElement('div');
+                        row.className = 'k-pos-tab-suggestion';
+                        row.innerHTML = `
+                            <div>
+                                <div class="k-pos-tab-suggestion-name">${tab.customer_name}</div>
+                                <div class="k-pos-tab-suggestion-meta">${formatTabMeta(tab)}</div>
+                            </div>
+                            <div class="k-pos-tab-suggestion-total">${formatMoney(tab.total)}</div>
+                        `;
+                        row.addEventListener('click', () => selectTab(tab));
+                        tabSuggestionsEl.appendChild(row);
+                    });
+                    tabSuggestionsEl.style.display = 'block';
+                } catch (e) {
+                    console.error(e);
+                    hideTabSuggestions();
+                }
+            }
+
+            customerNameInput?.addEventListener('input', () => {
+                clearTabSelection();
+                const q = customerNameInput.value.trim();
+
+                clearTimeout(tabSearchTimer);
+                if (q.length < 2) {
+                    hideTabSuggestions();
+                    return;
+                }
+
+                tabSearchTimer = setTimeout(() => searchTabs(q), 250);
+            });
+
+            customerPhoneInput?.addEventListener('input', () => clearTabSelection());
+
+            document.addEventListener('click', (ev) => {
+                if (!tabSuggestionsEl.contains(ev.target) && ev.target !== customerNameInput) {
+                    hideTabSuggestions();
+                }
+            });
+
             // Enviar pedido
             submitBtn.addEventListener('click', async () => {
                 msgEl.style.display = 'none';
@@ -366,13 +493,25 @@
                 if (!cart.length) {
                     msgEl.textContent = 'Agrega al menos un producto al pedido.';
                     msgEl.classList.add('error');
+                    msgEl.style.display = 'block';
+                    return;
+                }
+
+                const phoneDigits = customerPhoneInput ? customerPhoneInput.value.trim() : '';
+                if (phoneDigits && phoneDigits.length !== 10) {
+                    msgEl.textContent = 'El teléfono debe tener 10 dígitos.';
+                    msgEl.classList.add('error');
+                    msgEl.style.display = 'block';
+                    customerPhoneInput.focus();
                     return;
                 }
 
                 const payload = {
                     table_name: tableInput.value || 'Mostrador',
                     order_type: typeSelect.value || null,
-                    order_note: orderNoteInput ? orderNoteInput.value.trim() : null,
+                    notes: orderNoteInput ? orderNoteInput.value.trim() || null : null,
+                    customer_name: customerNameInput ? customerNameInput.value.trim() || null : null,
+                    customer_phone: customerPhoneInput ? customerPhoneInput.value.trim() || null : null,
                     items: cart.map(i => ({
                         product_id: i.product_id,
                         qty: i.qty,
@@ -403,10 +542,14 @@
 
                     msgEl.textContent = data.message || 'Pedido creado correctamente.';
                     msgEl.classList.add('success');
+                    msgEl.style.display = 'block';
 
-                    // Limpiar carrito
+                    // Limpiar carrito y datos de cliente
                     cart = [];
                     renderCart();
+                    if (customerNameInput) customerNameInput.value = '';
+                    if (customerPhoneInput) customerPhoneInput.value = '';
+                    clearTabSelection();
 
                     // Si quieres redirigir a la lista:
                     if (data.redirect_url) {
@@ -418,6 +561,7 @@
                     console.error(e);
                     msgEl.textContent = e.message || 'No se pudo crear el pedido.';
                     msgEl.classList.add('error');
+                    msgEl.style.display = 'block';
                 } finally {
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = '<i class="ri-shield-check-line"></i> <span>Generar Comanda</span>';
