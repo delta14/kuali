@@ -35,7 +35,13 @@ class AuthenticatedSessionController extends Controller
             // Dashboard del súper admin
             return redirect()->intended(route('super.dashboard'));
         }
-    
+
+        // El mesero no tiene dashboard de negocio: lo mandamos a su propia
+        // pantalla de inicio (nuevo pedido / cuentas abiertas).
+        if ($user->roleNameInBusiness() === 'mesero') {
+            return redirect()->intended(route('mesero.home'));
+        }
+
         // Dashboard del admin de comercio
         return redirect()->intended(route('dashboard'));
     }

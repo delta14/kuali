@@ -110,6 +110,12 @@
     box-shadow: 0 6px 16px rgba(79, 70, 229, 0.25);
 }
 
+.k-rep-submit-btn:focus-visible,
+.k-rep-date-input:focus-visible {
+    outline: 2px solid var(--rep-primary);
+    outline-offset: 2px;
+}
+
 /* KPIs Premium Grid */
 .k-rep-kpis-grid {
     display: grid;

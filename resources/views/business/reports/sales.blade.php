@@ -262,6 +262,39 @@
                         </tbody>
                     </table>
                 </div>
+
+                {{-- Ventas por Mesero --}}
+                <div class="k-rep-section-title" style="margin-top: 1.5rem;">
+                    <span>Ventas por Mesero</span>
+                </div>
+                <div class="k-rep-table-wrapper">
+                    <table class="k-rep-table">
+                        <thead>
+                            <tr>
+                                <th>Mesero</th>
+                                <th style="text-align:right;">Pedidos</th>
+                                <th style="text-align:right;">Venta</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($byStaff as $row)
+                                <tr>
+                                    <td>{{ $row['name'] }}</td>
+                                    <td style="text-align:right; font-weight:600;">{{ $row['orders'] }}</td>
+                                    <td style="text-align:right; font-weight:700; color: #111827;">
+                                        ${{ number_format($row['total'], 2) }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="3" style="text-align:center; color:#9ca3af; font-size:0.82rem; padding: 1.5rem;">
+                                        Sin datos de meseros en este período.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>

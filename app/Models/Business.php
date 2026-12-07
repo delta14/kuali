@@ -29,14 +29,18 @@ class Business extends Model
     public function users()
     {
         return $this->belongsToMany(User::class, 'business_user')
-                    ->withPivot('role_id')
+                    ->withPivot('role_id', 'is_active')
                     ->withTimestamps();
     }
 
     public function admins()
     {
-        // Ajusta el role_id según tu catálogo (ej. 2 = admin de comercio)
-        return $this->users()->wherePivot('role_id', 2);
+        return $this->users()->wherePivot('role_id', Role::idFor('admin'));
+    }
+
+    public function meseros()
+    {
+        return $this->users()->wherePivot('role_id', Role::idFor('mesero'));
     }
 
     public function categories()

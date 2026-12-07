@@ -32,10 +32,10 @@
         <div class="splash-title">Bienvenido(a)</div>
         <div class="splash-sub">{{ $business->name }}</div>
 
-        @if($table)
+        @if($tableLabel)
             <div class="splash-table">
                 <i class="ri-restaurant-line"></i>
-                <span>Mesa {{ $table }}</span>
+                <span>{{ $tableLabel }}</span>
             </div>
         @endif
 

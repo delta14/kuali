@@ -90,7 +90,13 @@
                             <td data-label="Imagen" style="padding: 0.85rem 1rem;">
                                 @if ($product->image_path)
                                     <img src="{{ $product->image_url }}" alt="{{ $product->name }}"
-                                        class="k-premium-dish-img" style="width:44px; height:44px; border-radius:12px; object-fit:cover; display: block; box-shadow: 0 4px 10px rgba(0,0,0,0.03);">
+                                        class="k-premium-dish-img k-img-loading" loading="lazy"
+                                        onload="this.classList.remove('k-img-loading')"
+                                        onerror="this.classList.remove('k-img-loading'); this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                                        style="width:44px; height:44px; border-radius:12px; object-fit:cover; display: block; box-shadow: 0 4px 10px rgba(0,0,0,0.03);">
+                                    <div class="k-premium-dish-fallback" style="display:none; width:44px; height:44px; border-radius:12px; background: rgba(99, 102, 241, 0.05); color: #4f46e5; align-items: center; justify-content: center; font-size: 1.15rem; font-weight: 600;">
+                                        <i class="ri-restaurant-line"></i>
+                                    </div>
                                 @else
                                     <div class="k-premium-dish-fallback" style="width:44px; height:44px; border-radius:12px; background: rgba(99, 102, 241, 0.05); color: #4f46e5; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; font-weight: 600;">
                                         {{ mb_substr($product->name, 0, 1) }}

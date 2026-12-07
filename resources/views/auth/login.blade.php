@@ -22,13 +22,14 @@
         @csrf
 
         <div class="auth-field">
-            <label for="email" class="auth-label">Correo electrónico</label>
+            <label for="email" class="auth-label">Correo o celular</label>
             <input id="email"
-                   type="email"
+                   type="text"
                    name="email"
                    class="auth-input"
-                   placeholder="Correo electrónico"
+                   placeholder="Correo electrónico o celular a 10 dígitos"
                    value="{{ old('email') }}"
+                   autocomplete="username"
                    required
                    autofocus>
         </div>

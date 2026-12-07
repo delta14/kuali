@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const cfgEl = document.getElementById("kOrdersConfig");
     const completeUrlTpl = cfgEl ? cfgEl.dataset.completeUrlTemplate : "";
     const assignTableUrlTpl = cfgEl ? cfgEl.dataset.assignTableUrlTemplate : "";
+    const closeTabUrlTpl = cfgEl ? cfgEl.dataset.closeTabUrlTemplate : "";
 
     const searchInput = document.getElementById("kOrdersSearch");
     const rows = Array.from(document.querySelectorAll(".js-order-row"));
@@ -235,6 +236,21 @@ document.addEventListener("DOMContentLoaded", () => {
             renderDetailFromRow(row);
         });
     });
+
+    // ---------- Abrir un pedido específico al llegar con ?highlight=ID ----------
+    // (p.ej. desde "Últimas Comandas" del Dashboard)
+    const highlightId = new URLSearchParams(window.location.search).get(
+        "highlight"
+    );
+    if (highlightId) {
+        const targetRow = rows.find(
+            (row) => String(row.dataset.orderId) === String(highlightId)
+        );
+        if (targetRow) {
+            renderDetailFromRow(targetRow);
+            targetRow.scrollIntoView({ block: "center" });
+        }
+    }
 
     // ---------- Filtro por texto ----------
     if (searchInput) {
@@ -550,5 +566,257 @@ document.addEventListener("DOMContentLoaded", () => {
             window.location.href = url.toString();
         });
     }
+
+    // ---------- Alarma de 10 minutos sin movimiento ----------
+    // Cualquier elemento con [data-placed-at] + [data-status] (filas de
+    // pedidos y rondas dentro del detalle de una cuenta abierta) se revisa
+    // periódicamente; si lleva 10+ min sin pasar a "completed" se marca
+    // con la clase "is-late", que a su vez muestra el badge ".k-late-flag".
+    function updateLateFlags() {
+        const now = Date.now();
+        document.querySelectorAll("[data-placed-at]").forEach((el) => {
+            const placedAt = el.dataset.placedAt;
+            const status = el.dataset.status;
+
+            if (!placedAt || status === "completed") {
+                el.classList.remove("is-late");
+                return;
+            }
+
+            const diffMinutes = (now - new Date(placedAt).getTime()) / 60000;
+            el.classList.toggle("is-late", diffMinutes >= 10);
+        });
+    }
+
+    updateLateFlags();
+    setInterval(updateLateFlags, 30000);
+
+    // ---------- Pestaña "Cuentas abiertas" ----------
+    const tabRows = Array.from(document.querySelectorAll(".js-tab-row"));
+    const tabDetailEmpty = document.getElementById("kTabDetailEmpty");
+    const tabDetailContent = document.getElementById("kTabDetailContent");
+    const elTabName = document.getElementById("td_name");
+    const elTabMeta = document.getElementById("td_meta");
+    const elTabTotal = document.getElementById("td_total");
+    const elTabRounds = document.getElementById("td_rounds");
+    const btnTabClose = document.getElementById("kTabCloseBtn");
+
+    const modalConfirmCloseTab = document.getElementById("modalConfirmCloseTab");
+    const closeTabConfirmText = document.getElementById("kCloseTabConfirmText");
+
+    let selectedTabId = null;
+    let selectedTabRow = null;
+    let pendingCloseTabId = null;
+
+    modalConfirmCloseTab
+        ?.querySelectorAll(".js-modal-close, .js-close-tab-cancel")
+        .forEach((btn) =>
+            btn.addEventListener("click", () => closeModal(modalConfirmCloseTab))
+        );
+
+    function renderTabDetailFromRow(row) {
+        if (!row) return;
+
+        const { tabId, customerName, customerPhone, openedAgo, total, rounds: roundsStr } =
+            row.dataset;
+
+        selectedTabId = tabId || null;
+        selectedTabRow = row;
+
+        tabRows.forEach((r) => r.classList.remove("is-active"));
+        row.classList.add("is-active");
+
+        if (tabDetailEmpty) tabDetailEmpty.style.display = "none";
+        if (tabDetailContent) tabDetailContent.style.display = "flex";
+
+        if (elTabName) elTabName.textContent = customerName || "Cliente";
+        if (elTabMeta)
+            elTabMeta.textContent = `${customerPhone || "Sin teléfono"} · abierta ${
+                openedAgo || "hace un momento"
+            }`;
+        if (elTabTotal) elTabTotal.textContent = total || "$0.00";
+
+        if (elTabRounds) {
+            elTabRounds.innerHTML = "";
+
+            let rounds = [];
+            try {
+                rounds = roundsStr ? JSON.parse(roundsStr) : [];
+            } catch (e) {
+                console.error("Error parseando rondas", e);
+            }
+
+            if (!rounds.length) {
+                const div = document.createElement("div");
+                div.className = "k-order-item";
+                div.textContent = "Sin rondas registradas.";
+                elTabRounds.appendChild(div);
+            } else {
+                rounds.forEach((r) => {
+                    const wrapper = document.createElement("div");
+                    wrapper.className = "k-order-item";
+                    wrapper.dataset.placedAt = r.placed_at || "";
+                    wrapper.dataset.status = r.status || "";
+
+                    const main = document.createElement("div");
+                    main.className = "k-order-item-main";
+
+                    const nameEl = document.createElement("div");
+                    nameEl.className = "k-order-item-name";
+                    nameEl.textContent = r.table_name || "Sin mesa";
+
+                    const lateFlag = document.createElement("span");
+                    lateFlag.className = "k-late-flag";
+                    lateFlag.textContent = "⚠ Atrasado";
+
+                    main.appendChild(nameEl);
+                    main.appendChild(lateFlag);
+
+                    const meta = document.createElement("div");
+                    meta.className = "k-order-item-meta";
+
+                    const timeEl = document.createElement("div");
+                    timeEl.className = "k-order-item-price";
+                    timeEl.textContent = r.placed_at_human || "";
+
+                    const statusEl = document.createElement("span");
+                    statusEl.className = `k-premium-badge ${r.status || ""}`;
+                    statusEl.style.fontSize = "0.68rem";
+                    statusEl.style.padding = "0.15rem 0.5rem";
+                    statusEl.textContent = r.status_label || r.status || "";
+
+                    const totalEl = document.createElement("div");
+                    totalEl.className = "k-order-item-total";
+                    totalEl.textContent = formatMoney(r.total);
+
+                    meta.appendChild(timeEl);
+                    meta.appendChild(statusEl);
+                    meta.appendChild(totalEl);
+
+                    wrapper.appendChild(main);
+                    wrapper.appendChild(meta);
+
+                    elTabRounds.appendChild(wrapper);
+                });
+            }
+        }
+
+        // Botón cerrar cuenta: deshabilitado si ya no hay rondas pendientes? No,
+        // siempre se puede forzar el cierre mientras la cuenta esté abierta.
+        if (btnTabClose) {
+            btnTabClose.disabled = false;
+            btnTabClose.textContent = "";
+            btnTabClose.innerHTML =
+                '<i class="ri-checkbox-circle-line"></i> <span>Cerrar cuenta</span>';
+        }
+
+        updateLateFlags();
+    }
+
+    tabRows.forEach((row) => {
+        row.addEventListener("click", () => renderTabDetailFromRow(row));
+    });
+
+    if (tabRows.length > 0) {
+        renderTabDetailFromRow(tabRows[0]);
+    }
+
+    function buildCloseTabUrl(tabId) {
+        if (!closeTabUrlTpl) return "";
+        return closeTabUrlTpl.replace("__ID__", String(tabId));
+    }
+
+    btnTabClose?.addEventListener("click", () => {
+        if (!selectedTabId) {
+            msgTitle.textContent = "Aviso";
+            msgBody.textContent = "Selecciona primero una cuenta de la lista.";
+            msgWhatsappBtn.style.display = "none";
+            openModal(modalMsg);
+            return;
+        }
+
+        closeTabConfirmText.textContent = `¿Cerrar la cuenta de ${
+            elTabName?.textContent || "este cliente"
+        }?`;
+        pendingCloseTabId = selectedTabId;
+        openModal(modalConfirmCloseTab);
+    });
+
+    modalConfirmCloseTab
+        ?.querySelector(".js-close-tab-confirm")
+        ?.addEventListener("click", async () => {
+            if (!pendingCloseTabId) {
+                closeModal(modalConfirmCloseTab);
+                return;
+            }
+
+            const url = buildCloseTabUrl(pendingCloseTabId);
+            if (!url) {
+                closeModal(modalConfirmCloseTab);
+                return;
+            }
+
+            try {
+                const resp = await fetch(url, {
+                    method: "POST",
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest",
+                        "X-CSRF-TOKEN":
+                            document
+                                .querySelector('meta[name="csrf-token"]')
+                                ?.getAttribute("content") || "",
+                        Accept: "application/json",
+                    },
+                });
+
+                const data = await resp.json().catch(() => null);
+
+                closeModal(modalConfirmCloseTab);
+
+                if (!resp.ok || !data || !data.ok) {
+                    console.error("Respuesta no OK al cerrar cuenta", data);
+                    msgTitle.textContent = "Error";
+                    msgBody.textContent =
+                        data?.message || "No se pudo cerrar la cuenta.";
+                    msgWhatsappBtn.style.display = "none";
+                    openModal(modalMsg);
+                    return;
+                }
+
+                if (
+                    selectedTabRow &&
+                    String(selectedTabRow.dataset.tabId) ===
+                        String(pendingCloseTabId)
+                ) {
+                    selectedTabRow.remove();
+                    selectedTabRow = null;
+                    selectedTabId = null;
+                }
+
+                if (tabDetailContent) tabDetailContent.style.display = "none";
+                if (tabDetailEmpty) tabDetailEmpty.style.display = "block";
+
+                msgTitle.textContent = "Cuenta cerrada";
+                msgBody.textContent = data.message || "Se cerró la cuenta.";
+
+                if (data.whatsapp_url) {
+                    msgWhatsappBtn.href = data.whatsapp_url;
+                    msgWhatsappBtn.style.display = "inline-flex";
+                } else {
+                    msgWhatsappBtn.style.display = "none";
+                }
+
+                openModal(modalMsg);
+            } catch (e) {
+                console.error("Error al cerrar cuenta", e);
+                closeModal(modalConfirmCloseTab);
+                msgTitle.textContent = "Error";
+                msgBody.textContent = "Ocurrió un error al cerrar la cuenta.";
+                msgWhatsappBtn.style.display = "none";
+                openModal(modalMsg);
+            } finally {
+                pendingCloseTabId = null;
+            }
+        });
 });
 
