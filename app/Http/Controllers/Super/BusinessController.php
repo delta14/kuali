@@ -183,7 +183,15 @@ class BusinessController extends Controller
             'business_id'    => ['required', 'exists:businesses,id'],
             'admin_name'     => ['nullable', 'string', 'max:190'],
             'admin_email'    => ['required', 'email', 'max:190'],
-            'admin_password' => ['nullable', 'string', 'min:8'],
+            'admin_password' => ['required', 'string', 'min:8'],
+        ], [
+            // La contraseña es obligatoria también cuando el correo ya existe:
+            // si alguien se auto-registró antes con ese correo (p.ej. anticipando
+            // que sería dado de alta como admin), reutilizar su cuenta sin forzar
+            // una contraseña nueva le dejaría el acceso de admin con una
+            // contraseña que ya conocía (secuestro de cuenta). Al exigir y
+            // rotar siempre la contraseña, el súper admin es quien la define.
+            'admin_password.required' => 'Define una contraseña para esta cuenta (también si el correo ya existe, por seguridad se restablece).',
         ]);
 
         // 2. Buscar el negocio
@@ -195,33 +203,21 @@ class BusinessController extends Controller
         $isNewUser = false;
 
         if (!$user) {
-            // Crear usuario nuevo
-            if (empty($data['admin_password'])) {
-                // si es nuevo usuario, forzamos contraseña
-                return back()
-                    ->withInput()
-                    ->with('error', 'Para crear un usuario nuevo debes definir una contraseña.')
-                    ->withErrors(['admin_password' => 'Ingresa una contraseña para el nuevo usuario.']);
-            }
-
             $user = new User();
             $user->name  = $data['admin_name'] ?: 'Administrador de ' . $business->name;
             $user->email = $data['admin_email'];
-            $user->password = Hash::make($data['admin_password']);
             $user->is_super_admin = false;
-            $user->save();
 
             $isNewUser = true;
-        } else {
-            // Usuario ya existe: opcionalmente actualizamos nombre/contraseña
-            if (!empty($data['admin_name'])) {
-                $user->name = $data['admin_name'];
-            }
-            if (!empty($data['admin_password'])) {
-                $user->password = Hash::make($data['admin_password']);
-            }
-            $user->save();
+        } elseif (!empty($data['admin_name'])) {
+            $user->name = $data['admin_name'];
         }
+
+        // Rotamos siempre la contraseña al asignar/reasignar admin (nuevo o
+        // existente), para que una cuenta pre-registrada por un tercero no
+        // conserve una contraseña que el súper admin no controla.
+        $user->password = Hash::make($data['admin_password']);
+        $user->save();
 
         // 4. Asignar usuario al negocio en la tabla pivot
         $adminRoleId = Role::idFor('admin');

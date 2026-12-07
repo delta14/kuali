@@ -376,10 +376,10 @@
                     </div>
 
                     <div class="k-field">
-                        <label class="k-label">Contraseña (si es nuevo)</label>
-                        <input type="password" name="admin_password" class="k-input">
+                        <label class="k-label">Contraseña *</label>
+                        <input type="password" name="admin_password" class="k-input" required minlength="8">
                         <div class="k-field-message">
-                            Si el correo ya existe, la contraseña es opcional.
+                            Si el correo ya tiene una cuenta, esta contraseña la reemplaza (por seguridad).
                         </div>
                     </div>
                 </div>
