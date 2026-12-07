@@ -57,3 +57,154 @@
     font-size: 0.85rem;
     min-width: 60px;
 }
+
+/* Alarma de 10 minutos sin movimiento (filas de pedidos y rondas de cuentas) */
+.k-late-flag {
+    display: none;
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: #dc2626;
+    background: rgba(220, 38, 38, 0.08);
+    border: 1px solid rgba(220, 38, 38, 0.15);
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.is-late .k-late-flag {
+    display: inline-flex;
+    align-items: center;
+}
+
+.js-order-row.is-late,
+.k-order-item.is-late {
+    border-color: rgba(220, 38, 38, 0.35) !important;
+    background: rgba(220, 38, 38, 0.03) !important;
+}
+
+.js-order-row.is-active,
+.js-tab-row.is-active {
+    border-color: rgba(79, 70, 229, 0.35) !important;
+    background: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+/* Retroalimentación al pasar el cursor sobre una fila clicable (sin pisar
+   los estados ya resaltados de seleccionada/atrasada). */
+.js-order-row:not(.is-active):not(.is-late):hover,
+.js-tab-row:not(.is-active):hover {
+    border-color: rgba(79, 70, 229, 0.25) !important;
+    background: #ffffff !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+}
+
+/* Estados de foco visibles para navegación por teclado. */
+.js-order-row:focus-visible,
+.js-tab-row:focus-visible,
+.k-orders-status-tabs a:focus-visible,
+.k-main-cta:focus-visible,
+#kOrdersDateFilterBtn:focus-visible,
+#kAssignTableBtn:focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: 2px;
+}
+
+/* Afordancia de hover en las pestañas de estado inactivas. */
+.k-orders-status-tabs a.k-premium-badge:not(.ready):not(.delivered):not(.in_progress):hover {
+    background: rgba(79, 70, 229, 0.06) !important;
+    color: #312e81 !important;
+}
+
+/* El botón de editar mesa es demasiado pequeño para un tap cómodo. */
+#kAssignTableBtn {
+    width: 32px !important;
+    height: 32px !important;
+}
+
+/* ===== RESPONSIVE (Pedidos y Comandas) =====
+   La vista usa estilos inline para el grid principal y el <h1>, que por
+   especificidad ganan sobre las reglas compartidas de dashboard.css
+   (incluida la que colapsa .k-premium-main-grid a 1 columna). Por eso
+   aquí se necesita !important para poder sobreescribirlos en móvil. */
+@media (max-width: 860px) {
+    .k-premium-main-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .k-orders-detail {
+        position: static !important;
+        top: auto !important;
+    }
+}
+
+@media (max-width: 760px) {
+    .k-premium-title-wrap h1 {
+        font-size: 1.5rem !important;
+    }
+
+    .k-premium-header {
+        flex-direction: column !important;
+        align-items: stretch !important;
+    }
+
+    .k-premium-header-actions {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        width: 100%;
+    }
+
+    .k-orders-status-tabs {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .k-orders-status-tabs a {
+        flex: 1;
+        text-align: center;
+        white-space: nowrap;
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+        font-size: 0.72rem !important;
+    }
+
+    .k-main-cta {
+        width: 100%;
+        box-sizing: border-box;
+        justify-content: center;
+    }
+
+    .k-orders-toolbar-row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+    }
+
+    .k-orders-filter-group {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .k-orders-date-filter {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .k-orders-date-filter #kOrdersDate {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .k-orders-filter-group .k-table-search {
+        max-width: none !important;
+        width: 100%;
+    }
+}
+
+@media (max-width: 420px) {
+    .k-orders-status-tabs a {
+        font-size: 0.64rem !important;
+        padding-left: 0.3rem !important;
+        padding-right: 0.3rem !important;
+    }
+}

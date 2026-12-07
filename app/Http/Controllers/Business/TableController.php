@@ -13,18 +13,17 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 class TableController extends Controller
 {
     /**
-     * Negocio actual del usuario usando business_user.
+     * Negocio actual (según currentBusinessId, fijado por SetCurrentBusiness
+     * a partir de la sesión) del usuario.
      */
     protected function currentBusiness(Request $request): Business
     {
         $user = $request->user();
 
-        $business = $user->businesses()
-            ->wherePivot('is_active', true)
-            ->orderBy('business_user.created_at')
-            ->first();
+        $businessId = app()->bound('currentBusinessId') ? app('currentBusinessId') : null;
+        $business = $businessId ? Business::find($businessId) : null;
 
-        if (! $business) {
+        if (! $business || (! $user->is_super_admin && ! $user->isActiveInBusiness($business->id))) {
             abort(403, 'No tienes un comercio asignado o activo.');
         }
 

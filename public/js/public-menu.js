@@ -636,6 +636,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const modalTitle = document.getElementById("pmModalTitle");
     const modalPriceTop = document.getElementById("pmModalPriceTop");
     const modalImg = document.getElementById("pmModalImage");
+    const modalImgFallback = document.getElementById("pmModalImageFallback");
     const modalDesc = document.getElementById("pmModalDescription");
     const modalQtyInput = document.getElementById("pmModalQty");
     const qtyDisplay = document.getElementById("pmStepperValue");
@@ -739,10 +740,20 @@ document.addEventListener("DOMContentLoaded", () => {
         modalDesc.textContent = product.description || "";
 
         if (product.image) {
+            modalImgFallback.style.display = "none";
+            modalImg.classList.add('pm-img-loading');
+            modalImg.onload = () => modalImg.classList.remove('pm-img-loading');
+            modalImg.onerror = () => {
+                modalImg.classList.remove('pm-img-loading');
+                modalImg.style.display = "none";
+                modalImgFallback.style.display = "flex";
+            };
             modalImg.src = product.image;
             modalImg.style.display = "block";
         } else {
+            modalImg.classList.remove('pm-img-loading');
             modalImg.style.display = "none";
+            modalImgFallback.style.display = "flex";
         }
 
         renderVariantPills(product);

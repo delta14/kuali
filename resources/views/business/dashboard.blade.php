@@ -283,7 +283,7 @@
                 @if($recentOrders->count() > 0)
                     <div style="display: flex; flex-direction: column;">
                         @foreach($recentOrders as $order)
-                            <a href="{{ route('orders.show', $order->id) }}" class="k-premium-order-row">
+                            <a href="{{ route('orders.index', ['status' => $order->status === 'completed' ? 'completed' : 'pending', 'date' => $order->created_at->toDateString(), 'highlight' => $order->id]) }}" class="k-premium-order-row">
                                 <div class="k-premium-order-left">
                                     <div class="k-premium-order-badge">
                                         #{{ $order->order_number ?? $order->id }}

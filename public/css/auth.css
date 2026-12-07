@@ -90,9 +90,20 @@
   }
   
   .auth-label {
-    display: none;
+    /* Oculto visualmente (el diseño usa placeholder como guía) pero
+       sigue disponible para lectores de pantalla, a diferencia de
+       display:none que lo saca también del árbol de accesibilidad. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
-  
+
   .auth-input {
     width: 100%;
     border-radius: 999px;
@@ -103,10 +114,20 @@
     box-shadow: 0 10px 26px var(--kuali-input-shadow);
     outline: none;
     color: #27223f;
+    transition: box-shadow .15s ease-out, border-color .15s ease-out;
   }
-  
+
   .auth-input::placeholder {
     color: #BFBAC8;
+  }
+
+  .auth-input:focus {
+    border-color: var(--kuali-highlight);
+    box-shadow: 0 0 0 4px rgba(124, 79, 204, 0.18), 0 10px 26px var(--kuali-input-shadow);
+  }
+
+  .auth-input:user-invalid {
+    border-color: #D85757;
   }
   
   /* ===== Botón principal ===== */
@@ -154,12 +175,53 @@
     text-decoration: underline;
   }
   
-  /* ===== Errores ===== */
-  
+  /* ===== Errores / estado ===== */
+
   .auth-errors {
-    margin-bottom: .9rem;
-    font-size: .8rem;
-    color: #D85757;
+    margin-bottom: 1.1rem;
+    padding: .75rem 1rem;
+    border-radius: 14px;
+    background: rgba(216, 87, 87, 0.08);
+    text-align: left;
+  }
+
+  .auth-errors ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .auth-errors li {
+    font-size: .82rem;
+    line-height: 1.4;
+    color: #C23B3B;
+  }
+
+  .auth-status {
+    margin-bottom: 1.1rem;
+    padding: .75rem 1rem;
+    border-radius: 14px;
+    background: rgba(69, 185, 140, 0.1);
+    color: #2E9067;
+    font-size: .85rem;
+    text-align: left;
+  }
+
+  .auth-link-btn {
+    display: block;
+    width: 100%;
+    margin-top: .9rem;
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: .82rem;
+    color: var(--kuali-text-muted);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .auth-link-btn:hover {
+    color: var(--kuali-purple-deep);
   }
   
   /* ===== Panel derecho: foto + copy ===== */

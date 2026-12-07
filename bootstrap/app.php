@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use App\Http\Middleware\EnsureSuperAdmin;
+use App\Http\Middleware\EnsureBusinessRole;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -26,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Alias de middlewares por nombre
         $middleware->alias([
             'superadmin' => EnsureSuperAdmin::class,
-            // aquí puedes tener más alias...
+            'role' => EnsureBusinessRole::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -11,10 +11,16 @@ class SettingsController extends Controller
 {
     protected function currentBusiness(Request $request): ?Business
     {
-        return $request->user()->businesses()
-            ->wherePivot('is_active', true)
-            ->orderBy('business_user.created_at')
-            ->first();
+        $user = $request->user();
+
+        $businessId = app()->bound('currentBusinessId') ? app('currentBusinessId') : null;
+        $business = $businessId ? Business::find($businessId) : null;
+
+        if ($business && ! $user->is_super_admin && ! $user->isActiveInBusiness($business->id)) {
+            $business = null;
+        }
+
+        return $business;
     }
 
     public function edit(Request $request)
@@ -42,13 +48,23 @@ class SettingsController extends Controller
 
         abort_unless($business, 404);
 
+        // Normalizamos el teléfono a sólo dígitos antes de validar, para que
+        // "55 1234 5678" o "55-1234-5678" se acepten igual que "5512345678".
+        if ($request->filled('phone')) {
+            $request->merge([
+                'phone' => preg_replace('/\D+/', '', $request->input('phone')),
+            ]);
+        }
+
         $data = $request->validate([
             'name'          => ['required', 'string', 'max:190'],
             'email_contact' => ['nullable', 'email', 'max:190'],
-            'phone'         => ['nullable', 'string', 'max:50'],
+            'phone'         => ['nullable', 'digits:10'],
             'address'       => ['nullable', 'string', 'max:255'],
             'logo'          => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'flyer_bg'      => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ], [
+            'phone.digits' => 'El teléfono debe tener 10 dígitos.',
         ]);
 
         if ($request->hasFile('logo')) {

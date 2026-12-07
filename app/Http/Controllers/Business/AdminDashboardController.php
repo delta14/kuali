@@ -16,8 +16,15 @@ class AdminDashboardController extends Controller
         if ($user->is_super_admin) {
             return redirect()->route('super.dashboard');
         }
-        // Por ahora asumimos 1 negocio por admin
-        $business = $user->businesses()->first();
+        // Mismo criterio que el resto del panel: el negocio actual según
+        // currentBusinessId (fijado por SetCurrentBusiness a partir de la
+        // sesión), no simplemente el primero del pivote.
+        $businessId = app()->bound('currentBusinessId') ? app('currentBusinessId') : null;
+        $business = $businessId ? Business::find($businessId) : null;
+
+        if ($business && ! $user->isActiveInBusiness($business->id)) {
+            $business = null;
+        }
 
         if (!$business) {
             // Si por alguna razón no tiene negocio asignado
@@ -34,7 +41,9 @@ class AdminDashboardController extends Controller
         
         $ordersCount = (clone $ordersQuery)->count();
         $pendingOrdersCount = (clone $ordersQuery)->whereIn('status', ['pending', 'in_progress', 'ready'])->count();
-        $totalSales = (clone $ordersQuery)->whereIn('status', ['completed', 'delivered'])->sum('total');
+        // Misma definición de "venta" que Reportes de Ventas: sólo pedidos
+        // completados (cuenta cerrada), para que ambas pantallas coincidan.
+        $totalSales = (clone $ordersQuery)->where('status', 'completed')->sum('total');
         
         $recentOrders = (clone $ordersQuery)
             ->with(['table'])

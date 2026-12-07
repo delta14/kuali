@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Super;
 
 use App\Models\User;
+use App\Models\Role;
 use Illuminate\Support\Facades\Hash;
 use App\Http\Controllers\Controller;
 use App\Models\Business;
@@ -47,16 +48,26 @@ class BusinessController extends Controller
 
     public function store(Request $request)
     {
+        // Normalizamos el teléfono a sólo dígitos antes de validar, para que
+        // "55 1234 5678" o "55-1234-5678" se acepten igual que "5512345678".
+        if ($request->filled('phone')) {
+            $request->merge([
+                'phone' => preg_replace('/\D+/', '', $request->input('phone')),
+            ]);
+        }
+
         $data = $request->validate([
             'name'          => ['required', 'string', 'max:190'],
             'slug'          => ['nullable', 'string', 'max:190', 'unique:businesses,slug'],
             'email_contact' => ['nullable', 'string', 'max:190'],
-            'phone'         => ['nullable', 'string', 'max:50'],
+            'phone'         => ['nullable', 'digits:10'],
             'address'       => ['nullable', 'string', 'max:255'],
             'plan'          => ['nullable', 'string', 'max:50'],
             'is_active'     => ['nullable'],
             'logo'          => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'flyer_bg'      => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ], [
+            'phone.digits' => 'El teléfono debe tener 10 dígitos.',
         ]);
 
         // si no mandan slug, lo generamos del nombre
@@ -92,16 +103,26 @@ class BusinessController extends Controller
 
     public function update(Request $request, Business $business)
     {
+        // Normalizamos el teléfono a sólo dígitos antes de validar, para que
+        // "55 1234 5678" o "55-1234-5678" se acepten igual que "5512345678".
+        if ($request->filled('phone')) {
+            $request->merge([
+                'phone' => preg_replace('/\D+/', '', $request->input('phone')),
+            ]);
+        }
+
         $data = $request->validate([
             'name'          => ['required', 'string', 'max:190'],
             'slug'          => ['nullable', 'string', 'max:190', 'unique:businesses,slug,' . $business->id],
             'email_contact' => ['nullable', 'string', 'max:190'],
-            'phone'         => ['nullable', 'string', 'max:50'],
+            'phone'         => ['nullable', 'digits:10'],
             'address'       => ['nullable', 'string', 'max:255'],
             'plan'          => ['nullable', 'string', 'max:50'],
             'is_active'     => ['nullable'],
             'logo'          => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'flyer_bg'      => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ], [
+            'phone.digits' => 'El teléfono debe tener 10 dígitos.',
         ]);
 
         if (empty($data['slug'])) {
@@ -162,7 +183,15 @@ class BusinessController extends Controller
             'business_id'    => ['required', 'exists:businesses,id'],
             'admin_name'     => ['nullable', 'string', 'max:190'],
             'admin_email'    => ['required', 'email', 'max:190'],
-            'admin_password' => ['nullable', 'string', 'min:8'],
+            'admin_password' => ['required', 'string', 'min:8'],
+        ], [
+            // La contraseña es obligatoria también cuando el correo ya existe:
+            // si alguien se auto-registró antes con ese correo (p.ej. anticipando
+            // que sería dado de alta como admin), reutilizar su cuenta sin forzar
+            // una contraseña nueva le dejaría el acceso de admin con una
+            // contraseña que ya conocía (secuestro de cuenta). Al exigir y
+            // rotar siempre la contraseña, el súper admin es quien la define.
+            'admin_password.required' => 'Define una contraseña para esta cuenta (también si el correo ya existe, por seguridad se restablece).',
         ]);
 
         // 2. Buscar el negocio
@@ -174,37 +203,24 @@ class BusinessController extends Controller
         $isNewUser = false;
 
         if (!$user) {
-            // Crear usuario nuevo
-            if (empty($data['admin_password'])) {
-                // si es nuevo usuario, forzamos contraseña
-                return back()
-                    ->withInput()
-                    ->with('error', 'Para crear un usuario nuevo debes definir una contraseña.')
-                    ->withErrors(['admin_password' => 'Ingresa una contraseña para el nuevo usuario.']);
-            }
-
             $user = new User();
             $user->name  = $data['admin_name'] ?: 'Administrador de ' . $business->name;
             $user->email = $data['admin_email'];
-            $user->password = Hash::make($data['admin_password']);
             $user->is_super_admin = false;
-            $user->save();
 
             $isNewUser = true;
-        } else {
-            // Usuario ya existe: opcionalmente actualizamos nombre/contraseña
-            if (!empty($data['admin_name'])) {
-                $user->name = $data['admin_name'];
-            }
-            if (!empty($data['admin_password'])) {
-                $user->password = Hash::make($data['admin_password']);
-            }
-            $user->save();
+        } elseif (!empty($data['admin_name'])) {
+            $user->name = $data['admin_name'];
         }
 
+        // Rotamos siempre la contraseña al asignar/reasignar admin (nuevo o
+        // existente), para que una cuenta pre-registrada por un tercero no
+        // conserve una contraseña que el súper admin no controla.
+        $user->password = Hash::make($data['admin_password']);
+        $user->save();
+
         // 4. Asignar usuario al negocio en la tabla pivot
-        //    Ajusta este role_id según tu catálogo de roles
-        $adminRoleId = 2; // por ejemplo: 2 = "admin de comercio"
+        $adminRoleId = Role::idFor('admin');
 
         $business->users()->syncWithoutDetaching([
             $user->id => ['role_id' => $adminRoleId],
@@ -230,9 +246,9 @@ class BusinessController extends Controller
         $activeBusinesses  = Business::where('is_active', true)->count();
         $businessNoAdmin   = Business::doesntHave('admins')->count();
 
-        // Distintos usuarios que son admin (role_id = 2 en tabla pivot)
+        // Distintos usuarios que son admin en la tabla pivot
         $totalAdmins = DB::table('business_user')
-            ->where('role_id', 2)
+            ->where('role_id', Role::idFor('admin'))
             ->distinct('user_id')
             ->count('user_id');
 

@@ -27,12 +27,20 @@ class PublicOrderController extends Controller
         // business_id se valida primero para poder escopar las reglas de abajo a ESE negocio.
         $businessId = (int) $request->input('business_id');
 
+        // Normalizamos el teléfono a sólo dígitos antes de validar, para que
+        // "55 1234 5678" o "55-1234-5678" se acepten igual que "5512345678".
+        if ($request->filled('customer_phone')) {
+            $request->merge([
+                'customer_phone' => preg_replace('/\D+/', '', $request->input('customer_phone')),
+            ]);
+        }
+
         $data = $request->validate([
             'business_id'    => ['required', 'integer', 'exists:businesses,id'],
             'table_id'       => ['nullable', 'integer', Rule::exists('tables', 'id')->where('business_id', $businessId)],
             'scan_token'     => ['required', 'string'],
             'customer_name'  => ['nullable', 'string', 'max:100'],
-            'customer_phone' => ['nullable', 'string', 'max:30'],
+            'customer_phone' => ['nullable', 'digits:10'],
             'notes'          => ['nullable', 'string', 'max:500'],
 
             // subtotal/discount/total e items.*.unit_price/total NO se validan aquí:
@@ -51,6 +59,8 @@ class PublicOrderController extends Controller
             ],
             'items.*.qty'    => ['required', 'integer', 'min:1', 'max:50'],
             'items.*.notes'  => ['nullable', 'string', 'max:300'],
+        ], [
+            'customer_phone.digits' => 'El teléfono debe tener 10 dígitos.',
         ]);
 
         $expiredResponse = $this->checkScanToken($data['scan_token'], $businessId, $data['table_id'] ?? null);

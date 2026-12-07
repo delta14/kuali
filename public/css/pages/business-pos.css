@@ -168,6 +168,12 @@
     font-size: 1rem;
 }
 
+.k-pos-cat-tab:focus-visible,
+.k-pos-ticket-submit-btn:focus-visible {
+    outline: 2px solid var(--pos-primary);
+    outline-offset: 2px;
+}
+
 /* Grid de Productos */
 .k-pos-products-layout {
     display: grid;
@@ -217,6 +223,17 @@
 
 .k-pos-dish-card:hover .k-pos-dish-photo img {
     transform: scale(1.08);
+}
+
+.k-pos-dish-photo img.pos-img-loading {
+    background: linear-gradient(90deg, #eef0f3 25%, #f8f9fb 37%, #eef0f3 63%);
+    background-size: 400% 100%;
+    animation: pos-shimmer 1.4s ease infinite;
+}
+
+@keyframes pos-shimmer {
+    0% { background-position: 100% 50%; }
+    100% { background-position: 0 50%; }
 }
 
 .k-pos-dish-placeholder {
@@ -282,14 +299,15 @@
 }
 
 .k-pos-add-circle {
-    width: 32px;
-    height: 32px;
+    width: 38px;
+    height: 38px;
     border-radius: 50%;
     background: rgba(79, 70, 229, 0.08);
     color: var(--pos-primary);
     display: flex;
     align-items: center;
     justify-content: center;
+    font-size: 1.05rem;
     transition: all 0.2s ease;
 }
 
@@ -450,8 +468,8 @@
 }
 
 .k-pos-ticket-qty-btn {
-    width: 24px;
-    height: 24px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
     border: none;
     background: transparent;
@@ -460,12 +478,17 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     transition: background 0.15s ease;
 }
 
 .k-pos-ticket-qty-btn:hover {
     background: rgba(255, 255, 255, 0.1);
+}
+
+.k-pos-ticket-qty-btn:focus-visible {
+    outline: 2px solid var(--pos-primary);
+    outline-offset: 2px;
 }
 
 .k-pos-ticket-qty-val {
@@ -692,6 +715,75 @@
     border: 1px solid rgba(239, 68, 68, 0.2);
 }
 
+/* Autocomplete de cuentas abiertas (campo Cliente en el ticket) */
+.k-pos-tab-suggestions {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 5;
+    background: #15121f;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.k-pos-tab-suggestion {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.75rem;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    transition: background 0.15s ease;
+}
+
+.k-pos-tab-suggestion:last-child {
+    border-bottom: none;
+}
+
+.k-pos-tab-suggestion:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.k-pos-tab-suggestion-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.k-pos-tab-suggestion-meta {
+    font-size: 0.72rem;
+    color: #9ca3af;
+    margin-top: 0.1rem;
+}
+
+.k-pos-tab-suggestion-total {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--pos-accent);
+}
+
+/* Aviso de cuenta abierta encontrada */
+.k-pos-tab-found {
+    background: rgba(249, 115, 22, 0.1);
+    border: 1px solid rgba(249, 115, 22, 0.25);
+    border-radius: 12px;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.78rem;
+    color: #fdba74;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.k-pos-tab-found strong {
+    color: #ffffff;
+    font-size: 0.82rem;
+}
+
 /* Responsive */
 @media (max-width: 991px) {
     .k-pos-layout-grid {
@@ -700,5 +792,11 @@
     .k-pos-ticket-sidebar {
         position: static;
         min-height: auto;
+    }
+}
+
+@media (max-width: 420px) {
+    .k-pos-ticket-fields-grid {
+        grid-template-columns: 1fr;
     }
 }

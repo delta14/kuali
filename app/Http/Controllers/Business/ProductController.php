@@ -15,18 +15,17 @@ use Illuminate\Validation\Rule;
 class ProductController extends Controller
 {
     /**
-     * Helper: negocio actual del usuario admin.
+     * Helper: negocio actual (según currentBusinessId, fijado por
+     * SetCurrentBusiness a partir de la sesión) del usuario admin.
      */
     protected function currentBusiness(): Business
     {
         $user = Auth::user();
 
-        $business = $user->businesses()
-            ->wherePivot('is_active', true)
-            ->orderBy('business_user.created_at')
-            ->first();
+        $businessId = app()->bound('currentBusinessId') ? app('currentBusinessId') : null;
+        $business = $businessId ? Business::find($businessId) : null;
 
-        if (!$business) {
+        if (!$business || (! $user->is_super_admin && ! $user->isActiveInBusiness($business->id))) {
             abort(403, 'No tienes un comercio asignado o activo.');
         }
 

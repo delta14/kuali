@@ -1,12 +1,15 @@
 <section class="space-y-6">
-    <header>
-        <h2 class="text-lg font-medium text-gray-900">
-            {{ __('Delete Account') }}
-        </h2>
+    <header class="k-premium-card-header" style="margin-bottom: 1.25rem;">
+        <div>
+            <h2 class="k-premium-card-title" style="font-size: 1.1rem; color: #b91c1c;">
+                <i class="ri-delete-bin-6-line" style="color: #dc2626;"></i>
+                {{ __('Delete Account') }}
+            </h2>
 
-        <p class="mt-1 text-sm text-gray-600">
-            {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.') }}
-        </p>
+            <p class="mt-1 text-sm text-gray-600">
+                {{ __('Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.') }}
+            </p>
+        </div>
     </header>
 
     <x-danger-button

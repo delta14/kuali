@@ -20,6 +20,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'phone',
         'password',
     ];
 
@@ -71,5 +72,53 @@ class User extends Authenticatable
     public function mainBusiness()
     {
         return $this->businesses()->wherePivot('is_active', true)->first();
+    }
+
+    /**
+     * Nombre del rol (admin/mesero/cocina) de este usuario en un negocio
+     * dado, o en el primero que tenga si no se especifica. Null si no
+     * pertenece a ningún negocio.
+     */
+    public function roleNameInBusiness(?int $businessId = null): ?string
+    {
+        $query = $this->businesses();
+
+        if ($businessId) {
+            $query->wherePivot('business_id', $businessId);
+        }
+
+        $business = $query->first();
+
+        if (! $business) {
+            return null;
+        }
+
+        return Role::find($business->pivot->role_id)?->name;
+    }
+
+    /**
+     * Si el acceso de este usuario al negocio dado está activo. Útil para
+     * bloquear a un mesero desactivado aunque su sesión siga viva.
+     */
+    public function isActiveInBusiness(?int $businessId = null): bool
+    {
+        $query = $this->businesses();
+
+        if ($businessId) {
+            $query->wherePivot('business_id', $businessId);
+        }
+
+        $business = $query->first();
+
+        return (bool) ($business?->pivot->is_active ?? false);
+    }
+
+    /**
+     * Si este usuario pertenece a algún negocio. Los admins/meseros reales
+     * siempre pertenecen a uno; sólo cuentas huérfanas (p.ej. de pruebas) no.
+     */
+    public function hasAnyBusiness(): bool
+    {
+        return $this->businesses()->exists();
     }
 }
