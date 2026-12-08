@@ -31,5 +31,23 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Si la sesión/token CSRF ya expiró (p.ej. pestaña abierta mucho
+        // tiempo, o doble clic en "cerrar sesión"), mandamos al login en vez
+        // de mostrar la página genérica 419 de Laravel.
         //
+        // Ojo: Handler::prepareException() convierte TokenMismatchException
+        // en un Symfony\...\HttpException(419) ANTES de pasar por los
+        // callbacks de render(), así que aquí ya no llega como
+        // TokenMismatchException sino como HttpException genérico; por eso
+        // filtramos por status code 419 en vez de por la clase original.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, \Illuminate\Http\Request $request) {
+            if ($e->getStatusCode() !== 419) {
+                return null;
+            }
+
+            // La vista de login sólo pinta $errors (no session('error')), así
+            // que usamos withErrors para que el mensaje sí se muestre.
+            return redirect()->route('login')
+                ->withErrors(['email' => 'Tu sesión expiró. Vuelve a iniciar sesión.']);
+        });
     })->create();

@@ -549,11 +549,23 @@ class OrderController extends Controller
     {
         try {
             $business = $this->currentBusiness($request);
+            // El cliente nos devuelve estos cursores como ISO8601 en UTC (así
+            // los serializamos nosotros con toISOString()), pero las columnas
+            // de la BD (placed_at/updated_at/closed_at) se guardan como hora
+            // local (now() ya usa config('app.timezone')). Si no convertimos
+            // aquí, Carbon::parse() conserva el offset "Z" del string y los
+            // ->format() usados para las comparaciones crudas del query
+            // builder saldrían en UTC, desalineados ~6h contra los valores
+            // locales guardados en la BD.
             $since = $request->query('since');
-            $sinceAt = $since ? \Illuminate\Support\Carbon::parse($since) : null;
+            $sinceAt = $since
+                ? \Illuminate\Support\Carbon::parse($since)->setTimezone(config('app.timezone'))
+                : null;
 
             $lateCheckedAtParam = $request->query('late_checked_at');
-            $lateCheckedAt = $lateCheckedAtParam ? \Illuminate\Support\Carbon::parse($lateCheckedAtParam) : null;
+            $lateCheckedAt = $lateCheckedAtParam
+                ? \Illuminate\Support\Carbon::parse($lateCheckedAtParam)->setTimezone(config('app.timezone'))
+                : null;
             $now = now();
             $lateThresholdMinutes = 10;
 
