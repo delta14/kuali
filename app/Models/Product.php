@@ -17,6 +17,7 @@ class Product extends Model
         'name',
         'description',
         'price',
+        'cost',
         'image_path',
         'is_active',
     ];
@@ -24,6 +25,7 @@ class Product extends Model
     protected $casts = [
         'is_active' => 'boolean',
         'price'     => 'decimal:2',
+        'cost'      => 'decimal:2',
     ];
 
     /* =========================

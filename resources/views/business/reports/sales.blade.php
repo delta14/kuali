@@ -107,6 +107,42 @@
                     </div>
                 </div>
             </article>
+
+            {{-- KPI 4: Costo Total --}}
+            <article class="k-rep-kpi-card">
+                <div class="k-rep-kpi-top">
+                    <span class="k-rep-kpi-label">Costo Total</span>
+                    <div class="k-rep-kpi-icon-wrap rose">
+                        <i class="ri-price-tag-3-line"></i>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="k-rep-kpi-value">${{ number_format($totalCost, 2) }}</h3>
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <span class="k-rep-kpi-trend" style="background: rgba(244,63,94,0.06); color:#e11d48;">
+                            Lo que te costó producir
+                        </span>
+                    </div>
+                </div>
+            </article>
+
+            {{-- KPI 5: Ganancia --}}
+            <article class="k-rep-kpi-card">
+                <div class="k-rep-kpi-top">
+                    <span class="k-rep-kpi-label">Ganancia</span>
+                    <div class="k-rep-kpi-icon-wrap blue">
+                        <i class="ri-line-chart-line"></i>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="k-rep-kpi-value">${{ number_format($profit, 2) }}</h3>
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <span class="k-rep-kpi-trend" style="background: rgba(37,99,235,0.06); color:#2563eb;">
+                            Ventas - Costo
+                        </span>
+                    </div>
+                </div>
+            </article>
         </section>
 
         {{-- Grid de Tablas / Datos --}}

@@ -166,6 +166,7 @@
                                             data-id="{{ $product->id }}" data-name="{{ $product->name }}"
                                             data-category-id="{{ $product->category_id }}"
                                             data-price="{{ $product->price }}"
+                                            data-cost="{{ $product->cost }}"
                                             data-description="{{ $product->description }}"
                                             data-active="{{ $product->is_active ? '1' : '0' }}"
                                             data-image-url="{{ $product->image_url ?? '' }}"
@@ -237,23 +238,31 @@
                 </div>
 
                 {{-- Categoría y Precio en Fila --}}
-                <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 1rem;">
-                    
-                    {{-- Categoría --}}
-                    <div class="k-field">
-                        <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Categoría *</label>
-                        <select name="category_id" class="k-input" required style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s; background: #ffffff;" onfocus="this.style.borderColor='#4f46e5'">
-                            <option value="">Seleccionar…</option>
-                            @foreach ($categories as $category)
-                                <option value="{{ $category->id }}">{{ $category->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                {{-- Categoría --}}
+                <div class="k-field">
+                    <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Categoría *</label>
+                    <select name="category_id" class="k-input" required style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s; background: #ffffff;" onfocus="this.style.borderColor='#4f46e5'">
+                        <option value="">Seleccionar…</option>
+                        @foreach ($categories as $category)
+                            <option value="{{ $category->id }}">{{ $category->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
 
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                     {{-- Precio --}}
                     <div class="k-field">
                         <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Precio único ($)</label>
                         <input type="number" step="0.01" min="0" name="price" class="k-input" placeholder="0.00" style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
+                    </div>
+
+                    {{-- Costo --}}
+                    <div class="k-field">
+                        <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Costo ($)</label>
+                        <input type="number" step="0.01" min="0" name="cost" class="k-input" placeholder="0.00" style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
+                        <div class="k-field-message" style="font-size: 0.75rem; color: #6b7280;">
+                            Lo que te cuesta producirlo. Sirve para calcular tu ganancia en Reportes.
+                        </div>
                     </div>
                 </div>
 
@@ -333,24 +342,28 @@
                     <input type="text" name="name" class="k-input" required style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
                 </div>
 
-                {{-- Categoría y precio en fila --}}
-                <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 1rem;">
-                    
-                    {{-- Categoría --}}
-                    <div class="k-field">
-                        <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Categoría</label>
-                        <select name="category_id" class="k-input" required style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s; background: #ffffff;" onfocus="this.style.borderColor='#4f46e5'">
-                            <option value="">Seleccionar…</option>
-                            @foreach ($categories as $cat)
-                                <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                {{-- Categoría --}}
+                <div class="k-field">
+                    <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Categoría</label>
+                    <select name="category_id" class="k-input" required style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s; background: #ffffff;" onfocus="this.style.borderColor='#4f46e5'">
+                        <option value="">Seleccionar…</option>
+                        @foreach ($categories as $cat)
+                            <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
 
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                     {{-- Precio --}}
                     <div class="k-field">
                         <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Precio único ($)</label>
                         <input type="number" name="price" class="k-input" step="0.01" min="0" style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
+                    </div>
+
+                    {{-- Costo --}}
+                    <div class="k-field">
+                        <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Costo ($)</label>
+                        <input type="number" name="cost" class="k-input" step="0.01" min="0" style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
                     </div>
                 </div>
 

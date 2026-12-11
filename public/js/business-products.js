@@ -48,6 +48,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 btn.dataset.categoryId || "";
             formEdit.querySelector('[name="price"]').value =
                 btn.dataset.price || "";
+            formEdit.querySelector('[name="cost"]').value =
+                btn.dataset.cost || "";
             formEdit.querySelector('[name="description"]').value =
                 btn.dataset.description || "";
 

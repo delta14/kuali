@@ -75,6 +75,18 @@ class ReportController extends Controller
             $totalSales  = $orders->sum('total');
             $totalOrders = $orders->count();
             $avgTicket   = $totalOrders > 0 ? $totalSales / $totalOrders : 0;
+
+            // Costo total y ganancia del rango (a partir de la foto de costo
+            // guardada en cada order_item al momento del pedido).
+            $totalCost = (float) DB::table('order_items')
+                ->join('orders', 'order_items.order_id', '=', 'orders.id')
+                ->where('orders.business_id', $business->id)
+                ->where('orders.status', 'completed')
+                ->when($from, fn ($q) => $q->whereDate('orders.created_at', '>=', $from))
+                ->when($to,   fn ($q) => $q->whereDate('orders.created_at', '<=', $to))
+                ->sum(DB::raw('order_items.unit_cost * order_items.quantity'));
+
+            $profit = $totalSales - $totalCost;
     
             // Ventas por origen (QR vs Mostrador)
             $bySource = $orders->groupBy('source')->map(function ($group) {
@@ -131,6 +143,8 @@ class ReportController extends Controller
                 'totalSales',
                 'totalOrders',
                 'avgTicket',
+                'totalCost',
+                'profit',
                 'bySource',
                 'byType',
                 'byStaff',

@@ -341,7 +341,9 @@ class OrderController extends Controller
                 ->keyBy('id');
 
             $data['items'] = collect($data['items'])->map(function ($item) use ($products) {
-                $item['price'] = (float) $products->get($item['product_id'])->price;
+                $product = $products->get($item['product_id']);
+                $item['price'] = (float) $product->price;
+                $item['cost'] = (float) $product->cost;
 
                 return $item;
             })->all();
@@ -406,6 +408,7 @@ class OrderController extends Controller
                     'product_name' => $item['name'] ?? null,
                     'quantity'     => $item['qty'],
                     'unit_price'   => $item['price'],
+                    'unit_cost'    => $item['cost'],
                     'total_price'  => $item['price'] * $item['qty'],
                     'notes'        => $item['note'] ?? null,
                 ]);

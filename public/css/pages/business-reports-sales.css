@@ -189,6 +189,16 @@
     color: #ea580c;
 }
 
+.k-rep-kpi-icon-wrap.rose {
+    background: rgba(244, 63, 94, 0.08);
+    color: #e11d48;
+}
+
+.k-rep-kpi-icon-wrap.blue {
+    background: rgba(37, 99, 235, 0.08);
+    color: #2563eb;
+}
+
 .k-rep-kpi-value {
     font-size: 1.8rem;
     font-weight: 700;

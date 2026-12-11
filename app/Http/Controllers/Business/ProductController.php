@@ -63,6 +63,7 @@ class ProductController extends Controller
             'name'            => ['required', 'string', 'max:190'],
             'category_id'     => ['required', Rule::exists('categories', 'id')->where('business_id', $business->id)],
             'price'           => ['nullable', 'numeric', 'min:0'],
+            'cost'            => ['nullable', 'numeric', 'min:0'],
             'description'     => ['nullable', 'string', 'max:500'],
             'image'           => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'is_active'       => ['nullable'],
@@ -129,6 +130,7 @@ class ProductController extends Controller
         $data['business_id'] = $business->id;
         $data['is_active']   = $request->has('is_active') ? 1 : 0;
         $data['price']       = $data['price'] ?? 0;
+        $data['cost']        = $data['cost'] ?? 0;
 
         // Subir imagen si viene
         if ($request->hasFile('image')) {
@@ -161,6 +163,7 @@ class ProductController extends Controller
 
         $data['is_active'] = $request->has('is_active') ? 1 : 0;
         $data['price']     = $data['price'] ?? 0;
+        $data['cost']      = $data['cost'] ?? 0;
 
         // ¿Hay nueva imagen?
         if ($request->hasFile('image')) {

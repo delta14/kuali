@@ -17,6 +17,7 @@ class OrderItem extends Model
         'variant_name',
         'quantity',
         'unit_price',
+        'unit_cost',
         'total_price',
         'notes',
     ];

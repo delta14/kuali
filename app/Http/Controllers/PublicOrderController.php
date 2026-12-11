@@ -111,6 +111,9 @@ class PublicOrderController extends Controller
                         'variant_name'       => $variant?->name,
                         'quantity'    => $qty,
                         'unit_price'  => $unitPrice,
+                        // El costo no varía por variante (sólo el precio), así
+                        // que siempre tomamos el costo del producto base.
+                        'unit_cost'   => (float) $product->cost,
                         'total_price' => $lineTotal,
                         'notes'       => $item['notes'] ?? null,
                     ];
