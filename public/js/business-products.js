@@ -16,6 +16,22 @@ document.addEventListener("DOMContentLoaded", () => {
         if (m) m.classList.remove("k-modal--open");
     }
 
+    // Con variantes activas el formulario se acomoda en 2 columnas
+    // (izquierda: datos base, derecha: lista de variantes) y el modal
+    // se ensancha para que quepan sin tanto scroll.
+    function applyVariantsLayout(toggle, wrapId) {
+        const wrap = document.getElementById(wrapId);
+        if (!wrap) return;
+
+        const isOn = toggle.checked;
+        const grid = wrap.closest(".k-product-form-grid");
+        const dialog = wrap.closest(".k-modal__dialog");
+
+        wrap.style.display = isOn ? "flex" : "none";
+        if (grid) grid.classList.toggle("has-variants", isOn);
+        if (dialog) dialog.style.maxWidth = isOn ? "760px" : "520px";
+    }
+
     // cerrar por .js-close-modal
     document.querySelectorAll(".js-close-modal").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -83,7 +99,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 fillVariantRows(editWrap, variants);
                 editToggle.checked = variants.length > 0;
-                editWrap.style.display = variants.length > 0 ? "flex" : "none";
+                applyVariantsLayout(editToggle, "editVariantsWrap");
             }
 
             openModal(modalEdit);
@@ -157,11 +173,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.querySelectorAll(".js-variants-toggle").forEach((toggle) => {
         toggle.addEventListener("change", () => {
-            const wrap = document.getElementById(toggle.dataset.wrap);
-            if (!wrap) return;
-            wrap.style.display = toggle.checked ? "flex" : "none";
+            applyVariantsLayout(toggle, toggle.dataset.wrap);
 
-            const rowsContainer = wrap.querySelector(".js-variants-rows");
+            const wrap = document.getElementById(toggle.dataset.wrap);
+            const rowsContainer = wrap?.querySelector(".js-variants-rows");
             if (toggle.checked && rowsContainer && !rowsContainer.children.length) {
                 rowsContainer.appendChild(makeVariantRow());
             }

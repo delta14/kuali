@@ -230,59 +230,63 @@
         <form id="formCreateProduct" method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data" novalidate>
             @csrf
             <div class="k-modal__body k-form" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
-                
-                {{-- Nombre --}}
-                <div class="k-field">
-                    <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Nombre del producto *</label>
-                    <input type="text" name="name" class="k-input" placeholder="Ej. Capuchino grande, Hamburguesa especial..." required style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
-                </div>
 
-                {{-- Categoría y Precio en Fila --}}
-                {{-- Categoría --}}
-                <div class="k-field">
-                    <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Categoría *</label>
-                    <select name="category_id" class="k-input" required style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s; background: #ffffff;" onfocus="this.style.borderColor='#4f46e5'">
-                        <option value="">Seleccionar…</option>
-                        @foreach ($categories as $category)
-                            <option value="{{ $category->id }}">{{ $category->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                <div class="k-product-form-grid" id="createFormGrid">
+                    <div class="k-pf-col-left" style="display: flex; flex-direction: column; gap: 1rem;">
+                        {{-- Nombre --}}
+                        <div class="k-field">
+                            <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Nombre del producto *</label>
+                            <input type="text" name="name" class="k-input" placeholder="Ej. Capuchino grande, Hamburguesa especial..." required style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
+                        </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                    {{-- Precio --}}
-                    <div class="k-field">
-                        <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Precio único ($)</label>
-                        <input type="number" step="0.01" min="0" name="price" class="k-input" placeholder="0.00" style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
-                    </div>
+                        {{-- Categoría --}}
+                        <div class="k-field">
+                            <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Categoría *</label>
+                            <select name="category_id" class="k-input" required style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s; background: #ffffff;" onfocus="this.style.borderColor='#4f46e5'">
+                                <option value="">Seleccionar…</option>
+                                @foreach ($categories as $category)
+                                    <option value="{{ $category->id }}">{{ $category->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
 
-                    {{-- Costo --}}
-                    <div class="k-field">
-                        <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Costo ($)</label>
-                        <input type="number" step="0.01" min="0" name="cost" class="k-input" placeholder="0.00" style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
-                        <div class="k-field-message" style="font-size: 0.75rem; color: #6b7280;">
-                            Lo que te cuesta producirlo. Sirve para calcular tu ganancia en Reportes.
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            {{-- Precio --}}
+                            <div class="k-field">
+                                <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Precio único ($)</label>
+                                <input type="number" step="0.01" min="0" name="price" class="k-input" placeholder="0.00" style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
+                            </div>
+
+                            {{-- Costo --}}
+                            <div class="k-field">
+                                <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Costo ($)</label>
+                                <input type="number" step="0.01" min="0" name="cost" class="k-input" placeholder="0.00" style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
+                                <div class="k-field-message" style="font-size: 0.75rem; color: #6b7280;">
+                                    Lo que te cuesta producirlo. Sirve para calcular tu ganancia en Reportes.
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Variantes de precio (tamaños) --}}
+                        <div class="k-field k-switch" style="display: flex; align-items: center; justify-content: space-between; background: #f9fafb; border-radius: 12px; padding: 0.75rem 1rem;">
+                            <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin: 0;">Tiene variantes de precio (tamaños, etc.)</label>
+                            <label class="k-switch__control" style="position: relative; display: inline-block; width: 44px; height: 24px;">
+                                <input type="checkbox" class="js-variants-toggle" data-wrap="createVariantsWrap" style="opacity: 0; width: 0; height: 0;">
+                                <span class="k-switch__slider" style="position: absolute; cursor: pointer; inset: 0; background-color: #ccc; transition: .3s; border-radius: 34px;"></span>
+                                <span class="k-switch__text" style="display:none;"></span>
+                            </label>
                         </div>
                     </div>
-                </div>
 
-                {{-- Variantes de precio (tamaños) --}}
-                <div class="k-field k-switch" style="display: flex; align-items: center; justify-content: space-between; background: #f9fafb; border-radius: 12px; padding: 0.75rem 1rem;">
-                    <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin: 0;">Tiene variantes de precio (tamaños, etc.)</label>
-                    <label class="k-switch__control" style="position: relative; display: inline-block; width: 44px; height: 24px;">
-                        <input type="checkbox" class="js-variants-toggle" data-wrap="createVariantsWrap" style="opacity: 0; width: 0; height: 0;">
-                        <span class="k-switch__slider" style="position: absolute; cursor: pointer; inset: 0; background-color: #ccc; transition: .3s; border-radius: 34px;"></span>
-                        <span class="k-switch__text" style="display:none;"></span>
-                    </label>
-                </div>
-
-                <div class="js-variants-wrap" id="createVariantsWrap" style="display:none; flex-direction: column; gap: 0.6rem;">
-                    <div class="js-variants-rows" style="display:flex; flex-direction:column; gap:0.5rem;"></div>
-                    <button type="button" class="js-add-variant-row" style="align-self:flex-start; border-radius: 99px; border: 1px solid #e5e7eb; background:#fff; color:#4f46e5; font-weight:600; padding:0.4rem 1rem; font-size:0.8rem; cursor:pointer;">
-                        <i class="ri-add-line"></i> Agregar variante
-                    </button>
-                    <div class="k-field-message" style="font-size: 0.75rem; color: #6b7280;">
-                        Ej. Chica $120, Mediana $150, Grande $190. El precio único de arriba se vuelve opcional.
+                    <div class="js-variants-wrap k-pf-col-right" id="createVariantsWrap" style="display:none; gap: 0.6rem;">
+                        <div class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem;">Variantes</div>
+                        <div class="js-variants-rows" style="display:flex; flex-direction:column; gap:0.5rem;"></div>
+                        <button type="button" class="js-add-variant-row" style="align-self:flex-start; border-radius: 99px; border: 1px solid #e5e7eb; background:#fff; color:#4f46e5; font-weight:600; padding:0.4rem 1rem; font-size:0.8rem; cursor:pointer;">
+                            <i class="ri-add-line"></i> Agregar variante
+                        </button>
+                        <div class="k-field-message" style="font-size: 0.75rem; color: #6b7280;">
+                            Ej. Chica $120, Mediana $150, Grande $190. El precio único de arriba se vuelve opcional.
+                        </div>
                     </div>
                 </div>
 
@@ -335,55 +339,60 @@
             @csrf
             @method('PUT')
             <div class="k-modal__body" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
-                
-                {{-- Nombre --}}
-                <div class="k-field">
-                    <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Nombre del producto</label>
-                    <input type="text" name="name" class="k-input" required style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
-                </div>
 
-                {{-- Categoría --}}
-                <div class="k-field">
-                    <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Categoría</label>
-                    <select name="category_id" class="k-input" required style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s; background: #ffffff;" onfocus="this.style.borderColor='#4f46e5'">
-                        <option value="">Seleccionar…</option>
-                        @foreach ($categories as $cat)
-                            <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                <div class="k-product-form-grid" id="editFormGrid">
+                    <div class="k-pf-col-left" style="display: flex; flex-direction: column; gap: 1rem;">
+                        {{-- Nombre --}}
+                        <div class="k-field">
+                            <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Nombre del producto</label>
+                            <input type="text" name="name" class="k-input" required style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
+                        </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-                    {{-- Precio --}}
-                    <div class="k-field">
-                        <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Precio único ($)</label>
-                        <input type="number" name="price" class="k-input" step="0.01" min="0" style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
+                        {{-- Categoría --}}
+                        <div class="k-field">
+                            <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Categoría</label>
+                            <select name="category_id" class="k-input" required style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s; background: #ffffff;" onfocus="this.style.borderColor='#4f46e5'">
+                                <option value="">Seleccionar…</option>
+                                @foreach ($categories as $cat)
+                                    <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            {{-- Precio --}}
+                            <div class="k-field">
+                                <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Precio único ($)</label>
+                                <input type="number" name="price" class="k-input" step="0.01" min="0" style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
+                            </div>
+
+                            {{-- Costo --}}
+                            <div class="k-field">
+                                <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Costo ($)</label>
+                                <input type="number" name="cost" class="k-input" step="0.01" min="0" style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
+                            </div>
+                        </div>
+
+                        {{-- Variantes de precio (tamaños) --}}
+                        <div class="k-field k-switch" style="display: flex; align-items: center; justify-content: space-between; background: #f9fafb; border-radius: 12px; padding: 0.75rem 1rem;">
+                            <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin: 0;">Tiene variantes de precio (tamaños, etc.)</label>
+                            <label class="k-switch__control" style="position: relative; display: inline-block; width: 44px; height: 24px;">
+                                <input type="checkbox" class="js-variants-toggle" id="edit_variants_toggle" data-wrap="editVariantsWrap" style="opacity: 0; width: 0; height: 0;">
+                                <span class="k-switch__slider" style="position: absolute; cursor: pointer; inset: 0; background-color: #ccc; transition: .3s; border-radius: 34px;"></span>
+                                <span class="k-switch__text" style="display:none;"></span>
+                            </label>
+                        </div>
                     </div>
 
-                    {{-- Costo --}}
-                    <div class="k-field">
-                        <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin-bottom: 0.4rem;">Costo ($)</label>
-                        <input type="number" name="cost" class="k-input" step="0.01" min="0" style="height: 42px; border-radius: 12px; border: 1px solid #d1d5db; padding: 0.5rem 0.8rem; width: 100%; font-size: 0.88rem; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='#4f46e5'">
-                    </div>
-                </div>
-
-                {{-- Variantes de precio (tamaños) --}}
-                <div class="k-field k-switch" style="display: flex; align-items: center; justify-content: space-between; background: #f9fafb; border-radius: 12px; padding: 0.75rem 1rem;">
-                    <label class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem; margin: 0;">Tiene variantes de precio (tamaños, etc.)</label>
-                    <label class="k-switch__control" style="position: relative; display: inline-block; width: 44px; height: 24px;">
-                        <input type="checkbox" class="js-variants-toggle" id="edit_variants_toggle" data-wrap="editVariantsWrap" style="opacity: 0; width: 0; height: 0;">
-                        <span class="k-switch__slider" style="position: absolute; cursor: pointer; inset: 0; background-color: #ccc; transition: .3s; border-radius: 34px;"></span>
-                        <span class="k-switch__text" style="display:none;"></span>
-                    </label>
-                </div>
-
-                <div class="js-variants-wrap" id="editVariantsWrap" style="display:none; flex-direction: column; gap: 0.6rem;">
-                    <div class="js-variants-rows" style="display:flex; flex-direction:column; gap:0.5rem;"></div>
-                    <button type="button" class="js-add-variant-row" style="align-self:flex-start; border-radius: 99px; border: 1px solid #e5e7eb; background:#fff; color:#4f46e5; font-weight:600; padding:0.4rem 1rem; font-size:0.8rem; cursor:pointer;">
-                        <i class="ri-add-line"></i> Agregar variante
-                    </button>
-                    <div class="k-field-message" style="font-size: 0.75rem; color: #6b7280;">
-                        Ej. Chica $120, Mediana $150, Grande $190. El precio único de arriba se vuelve opcional.
+                    <div class="js-variants-wrap k-pf-col-right" id="editVariantsWrap" style="display:none; gap: 0.6rem;">
+                        <div class="k-label" style="font-weight: 600; color: #374151; font-size: 0.85rem;">Variantes</div>
+                        <div class="js-variants-rows" style="display:flex; flex-direction:column; gap:0.5rem;"></div>
+                        <button type="button" class="js-add-variant-row" style="align-self:flex-start; border-radius: 99px; border: 1px solid #e5e7eb; background:#fff; color:#4f46e5; font-weight:600; padding:0.4rem 1rem; font-size:0.8rem; cursor:pointer;">
+                            <i class="ri-add-line"></i> Agregar variante
+                        </button>
+                        <div class="k-field-message" style="font-size: 0.75rem; color: #6b7280;">
+                            Ej. Chica $120, Mediana $150, Grande $190. El precio único de arriba se vuelve opcional.
+                        </div>
                     </div>
                 </div>
 

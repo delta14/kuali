@@ -108,3 +108,32 @@ nav[role="navigation"] span.cursor-default {
     opacity: 0.5;
     cursor: not-allowed;
 }
+
+/* Layout a 2 columnas del formulario de producto, sólo mientras
+   "Tiene variantes de precio" está activo: izquierda = campos base,
+   derecha = lista de variantes. Con precio único se queda en 1 columna. */
+.k-product-form-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+.k-product-form-grid.has-variants {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 1.5rem;
+    align-items: start;
+}
+.k-pf-col-right {
+    display: none;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+.k-product-form-grid.has-variants .k-pf-col-right {
+    display: flex;
+}
+@media (max-width: 640px) {
+    .k-product-form-grid.has-variants {
+        display: flex;
+        flex-direction: column;
+    }
+}
