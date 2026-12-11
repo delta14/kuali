@@ -835,6 +835,13 @@
     color: #1e1b22;
 }
 
+.k-modal__dialog > form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
 .k-modal__header {
     flex-shrink: 0;
     padding: 1.2rem 1.6rem;
